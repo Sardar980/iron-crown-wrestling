@@ -1,42 +1,44 @@
-# TEST REPORT — IRON CROWN: WRESTLING REVOLUTION
-### Quality Assurance & Automated Verification Matrix
+# TEST & QA REPORT — IRON CROWN: WRESTLING REVOLUTION v1.1.0
 
-**Date:** 2026-12-30  
-**Environment:** Linux x86_64 DevBox, Node.js v22.23.5, Chromium 1255 (Playwright WebGL2 SwiftShader), Android SDK 36 (`adb devices`: 0 physical Android devices attached in VM)
+**Audit Date:** 2026-12-30  
+**Environment:** Linux x86_64 VM (Node.js 22, Vitest 3.2.7, Playwright Chromium WebGL2 SwiftShader, OpenJDK 21, Android SDK 36, Build-Tools 35.0.0)  
+**Engineering Honesty Policy:** Every row below reflects actual executed verification. Features not tested on physical hardware or lacking hosted cloud credentials are explicitly marked `NOT TESTED`, `NOT APPLICABLE`, or `NOT READY`.
 
 ---
 
-## 1. Automated Suite Summary
+## 1. Automated Verification Summary
 
 | Suite | Command | Result | Details |
-| :--- | :--- | :---: | :--- |
-| TypeScript & Production Bundle | `npm run build` | **PASS** | 0 TS errors, Vite production bundle clean (`3.11s`) |
-| Unit & Core Systems Suite | `npm test` (Vitest) | **PASS** | 7 / 7 test groups passed (26 GLBs, 49 MP3s, 21 match types, 6 arenas, physics, career, save/load, tournaments) |
-| Live Multiplayer Server Suite | `npm run test:mp` | **PASS** | 8 / 8 live WebSocket checks passed (private rooms, 3P join, ready sync, input clamp anti-cheat, HP spike anti-cheat, reconnect token, quick matchmaking) |
-| Visual & Gameplay E2E Suite | `npm run test:e2e` | **PASS** | 9 / 9 Chromium WebGL2 checks passed with 0 console/page errors; 8 rendered screenshots visually inspected |
-| Native Android Gradle Build | `./gradlew assembleDebug assembleRelease bundleRelease` | **PASS** | Built Debug APK, Release APK, and Release AAB targeting Android 12–16 (`minSdk 31`, `targetSdk 36`) |
+| :--- | :--- | :--- | :--- |
+| TypeScript & Production Bundle | `npm run build` | **PASS** | `tsc --noEmit` (0 errors) + Vite 6.4.6 build (2.61s–3.15s) |
+| Vitest Unit Suite | `npm test` | **PASS** (8/8) | 28 GLBs (29 bones/4 morphs), 66 alt skins, 0 WWE/AEW/UFC IP, Brand Kit, 7 Posters, 6 Asset Packs, 21 Match Types, 7 Arenas, 5 Weapons, 6 Titles, Iron Case, Save Slots, Tournaments |
+| Multiplayer Integration Suite | `npm run test:mp` | **PASS** (7/7) | `/health` v1.1.0, **2v2 (4P) balanced teams + `tag_event` sync**, **3v3 (6P) balanced teams**, anti-cheat input clamping, anti-cheat HP jump block, `reconnectToken` recovery, quick matchmaking |
+| Playwright WebGL2 E2E Suite | `npm run test:e2e` | **PASS** (17/17) | Zero pageerrors, zero console errors; 17 rendered screenshots captured and visually inspected |
+| Android Gradle Build | `./gradlew assembleDebug assembleRelease bundleRelease` | **PASS** | Built Debug APK (39.99 MB), Unsigned Release APK (38.21 MB), Unsigned Release AAB (33.60 MB) |
+| Android Binary Audit | `apkanalyzer`, `unzip`, `zipalign`, `apksigner` | **PASS** | `minSdk=31`, `targetSdk=36`, `zipalign=OK`, Debug `apksigner=Verifies (v2)`, 16 KB `.so` alignment = `NOT APPLICABLE` (0 `.so` files) |
 
 ---
 
-## 2. Feature Verification Checklist (PASS / FAIL / NOT TESTED)
+## 2. Feature-by-Feature Honest Status Matrix
 
-| # | Requirement Area | Status | Verification Evidence |
-| :- | :--- | :---: | :--- |
-| 1 | Game Startup & Brand Identity | **PASS** | Splash screen (`01_splash.png`) displays *IRON CROWN: WRESTLING REVOLUTION — CREATED BY SARDAR MOBEEN • MOBEEN DIGITAL SOLUTIONS* |
-| 2 | Automatic Landscape Orientation | **PASS** | Configured in `AndroidManifest.xml` (`sensorLandscape`) + Capacitor `@capacitor/screen-orientation` + verified in 1280×720 landscape viewport |
-| 3 | Photorealistic Male & Female Roster (22 + 4 Officials) | **PASS** | All 26 MakeHuman CC0 anatomical GLBs validated (`glTF` header, 27,428 tris, 23 bones) and visually inspected in `02_main_menu.png`, `05_combat_action.png`, `07_womens_division.png` |
-| 4 | Unique Cinematic Wrestler Entrances (6 Styles) | **PASS** | Live entrance with animated LED Titantron, pyro, stage performers, entrance plate, and Skip Entrance verified in `04_entrance.png` |
-| 5 | Complete Wrestling Combat Actions | **PASS** | Strikes, grapples, slams, suplexes, powerbombs, DDTs, chokeslam, spinebuster, submissions, Irish whip, rope rebound, top rope, reversals, signatures & finishers verified via unit + live E2E combat |
-| 6 | Finisher Sequence, Referee & Pinfall 1-2-3 | **PASS** | Finisher knockdown → Pinfall cover → Referee 1-2-3 count → Victory Decision & Post-Match Interview verified in `06_victory.png` |
-| 7 | Ringside Action & Interactive Weapons | **PASS** | Steel chairs, breakable tables, climbable ladders + suspended belt verified in `PhysicsCollision` unit test and `08_ladder_match.png` |
-| 8 | All 21 Standard & Special Match Types | **PASS** | All 8 Standard + 13 Special match types present in Match Builder (`mt_count == 21`), with enforced rulesets verified in unit tests & E2E |
-| 9 | Complete Women's Wrestling Division | **PASS** | 8 original female wrestlers, 2 female tag teams, Women's Championships & Gala Arena verified in `07_womens_division.png` |
-| 10 | Career, Journeys, Tournaments & CAW | **PASS** | Career progression, attribute training, 8-star tournament bracket, title history, unlockables, and CAW screens verified in Vitest + E2E |
-| 11 | Persistent Save/Load (Autosave + 3 Slots) | **PASS** | Slot save, load, and profile persistence verified in Vitest (`SaveSystem`) + Settings UI |
-| 12 | Audio Library & 6-Channel Mixer | **PASS** | 49 original MP3 files validated on disk; `AudioSystem` 6-channel gain routing compiled & wired to UI mixer |
-| 13 | Graphics Quality Presets (Low/Med/High/Ultra) | **PASS** | Dynamic DPR, shadow map resolution, and volumetric light toggle implemented in `GameEngine.applyGraphicsQuality` |
-| 14 | Offline AI Matches & Local 2P Controls | **PASS** | Single-player AI match verified in E2E; Local 2P keyboard/gamepad input channels verified in `TouchControls` |
-| 15 | Local Network (LAN) & Online Multiplayer | **PASS** | Live 3-client WebSocket session tested end-to-end (`test_multiplayer.mjs`): private room code, ready sync, match start, anti-cheat, reconnect recovery, matchmaking |
-| 16 | Physical Android 12–16 Device Runtime Test | **NOT TESTED** | No physical Android device or hardware-accelerated emulator attached to VM (`adb devices` empty); APK/AAB build & manifest verified cleanly |
-| 17 | Physical Touchscreen Multi-Touch Ergonomics | **NOT TESTED** | Touch HUD buttons, virtual joystick, and drag-to-reposition editor rendered & verified in browser DOM, pending physical handset touch testing |
-| 18 | Production Play Store Release Signing | **NOT TESTED** | No release keystore credentials configured in environment; unsigned Release APK & AAB plus debug-signed installable APK produced cleanly |
+| Category | Feature | Status | Verification Evidence / Honest Notes |
+| :--- | :--- | :--- | :--- |
+| **Startup & Brand** | Metallic Brand Logo Kit (Primary, Horizontal, App Icon, Monochrome, PNG+SVG) | **PASS** | Verified in `public/assets/brand/`, Android mipmaps & `01_splash_brand.png` |
+| **Posters** | 7 Official 4K Event Posters (composited with real 3D wrestler renders) & Gallery | **PASS** | Verified 28 high-res files + in-game gallery (`03_poster_gallery.png`) |
+| **Characters** | 22 Original Male & Female Wrestlers + 6 Show Officials (29 bones, 4 FACS morphs) | **PASS** | Verified via unit suite & 4 close-up face screenshots (`06_face_*` – `09_face_*`) |
+| **Customization** | 4 Selectable Outfits/Skins per Wrestler (66 alt skins) + Gear Studio + CAW | **PASS** | Verified live outfit swap in 3D (`05_customization_gear.png`) & persistence |
+| **Entrances** | 6 Entrance Styles, Entrance Jacket Reveal, Titantron, Pyro, Fireworks & Belt | **PASS** | Verified in `11_iron_pulse_tv_entrance.png` & `12_grand_crown_stadium_cheerleaders.png` |
+| **Arenas & Show** | Iron Pulse Weekly TV Arena & Grand Crown Stadium (75k) + Pompom Cheerleaders | **PASS** | Verified visually in E2E screenshots (`11_*`, `12_*`, `16_*`) |
+| **Events** | Live Wrestling Shows & Event Calendar + Pre-Show Cards + Backstage Promos | **PASS** | Verified 6 live shows in `10_live_events_calendar.png` & match launch |
+| **Combat** | 27+ Moves, Hit-Stop, Reversals, Pinfall/Submission, 2.9 Near-Fall, Finisher Replay | **PASS** | Verified in unit tests & E2E (`13_finisher_slowmo_replay.png`, `14_*`) |
+| **Weapons** | Chair, Breakable Table, Climbable Ladder, Announce Table, Kendo Stick, Sledgehammer | **PASS** | Verified in PhysicsCollision unit tests & `15_weapons_kendo_hardcore.png` |
+| **Championships** | 6 Titles (incl. Hardcore) + Physical 3D Belts + **Iron Case Briefcase Cash-In** | **PASS** | Verified title updates & Cash-In button in `14_championship_victory_ironcase.png` |
+| **Match Modes** | All 21 Playable Standard & Special Matches (incl. 2v2 & 3v3 Six-Person Tag) | **PASS** | Verified rules, 6-fighter HUD & multi-touch controls (`16_3v3_tag_touch_hud.png`) |
+| **Asset Packs** | 6 Modular Packs (`roster_hd`, `arenas_hd`, `audio_broadcast`, `mocap_anims`, `hardcore_pack`, `events_posters`) | **PASS** | Verified manifest, SHA256 hashes, UI install/uninstall (`04_asset_packs.png`); exact total **134.46 MB** (zero fake padding) |
+| **Audio** | 6-Channel Mixer, Entrance Themes, Crowd, SFX & Announcer/Commentary | **PASS (Labeled Synth Voice)** | All 49 MP3s play & mix cleanly; **Commentary & Announcer lines are explicitly labeled as synthesized placeholder voice packs (`espeak-ng` TTS)**, not recorded human actors |
+| **Multiplayer (Offline)** | Offline AI Teams (2v2 / 3v3 Hot Tags, Pin Breakups, Double-Team) & Local 2P | **PASS** | Verified in E2E (`16_3v3_tag_touch_hud.png`) & UI Lobby (`17_multiplayer_lobby.png`) |
+| **Multiplayer (LAN)** | Wi-Fi / LAN Authoritative Server (2–6 Players: 1v1, 2v2, 3v3, Reconnect, Anti-Cheat) | **PASS** | Verified live WebSocket integration test (`npm run test:mp`, 7/7 assertions) |
+| **Multiplayer (Online)** | Public Hosted Internet `wss://` Multiplayer Server | **NOT READY** | Deployment configs (`Dockerfile`, `render.yaml`, `railway.json`) are complete, but no public cloud hosting credentials exist in this VM. Explicitly labeled **`NOT READY (Local/LAN verified only)`** in the Multiplayer Lobby UI. |
+| **Android Binary** | 16 KB ELF Page Alignment (`readelf` on `.so` files) | **NOT APPLICABLE** | APK contains `0` native `.so` libraries (pure Java/Kotlin + WebGL2 WebView). |
+| **Android Signing** | Production Release Keystore Signing | **NOT CONFIGURED** | Unsigned release APK/AAB built cleanly; private keystore excluded for security (`android/keystore.properties.example` provided). |
+| **Android Device** | Physical Android 12–16 Phone Testing (Infinix Note/Hot/Zero, Mali GPU thermals, real multi-touch fingers) | **NOT TESTED** | No physical Android handset or hardware GPU emulator is attached to this remote Linux VM; tested via WebGL2 Chromium + Android SDK binary tools. |

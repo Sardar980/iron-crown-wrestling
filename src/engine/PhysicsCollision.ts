@@ -1,5 +1,5 @@
 import type { MatchRules, WeaponEntity } from '../types/game';
-import { ARENA_FLOOR_LIMIT, RING_DECK_Y, RING_HALF } from './ArenaSystem';
+import { ARENA_FLOOR_LIMIT, RING_DECK_Y, RING_HALF } from '../arenas/ArenaSystem';
 
 export interface SpatialBody {
   id: string;
@@ -54,7 +54,33 @@ export class PhysicsCollision {
       }
     );
 
-    // Tables (inside ring for Tables Match, ringside for others)
+    // Kendo Stick (bamboo splinter weapon — placed in ring for No-DQ/Hardcore, ringside otherwise)
+    this.weapons.push({
+      id: 'kendo_1',
+      type: 'kendo_stick',
+      position: !rules.disqualification ? { x: -2.2, y: RING_DECK_Y + 0.04, z: 2.1 } : { x: -4.5, y: 0.04, z: -0.4 },
+      rotationY: 0.8,
+      durability: 5,
+      broken: false,
+      heldById: null,
+      setupStanding: false,
+      inRing: !rules.disqualification,
+    });
+
+    // Heavy Sledgehammer (high KO risk)
+    this.weapons.push({
+      id: 'sledge_1',
+      type: 'sledgehammer',
+      position: !rules.disqualification ? { x: 2.3, y: RING_DECK_Y + 0.04, z: -2.1 } : { x: 4.6, y: 0.04, z: 3.1 },
+      rotationY: -0.5,
+      durability: 3,
+      broken: false,
+      heldById: null,
+      setupStanding: false,
+      inRing: !rules.disqualification,
+    });
+
+    // Tables
     this.weapons.push({
       id: 'table_1',
       type: 'table',
@@ -80,7 +106,7 @@ export class PhysicsCollision {
       });
     }
 
-    // Ladder (inside ring center-offset for Ladder Match, ringside otherwise)
+    // Ladder
     this.weapons.push({
       id: 'ladder_1',
       type: 'ladder',
@@ -96,15 +122,11 @@ export class PhysicsCollision {
 
   public stepBody(body: SpatialBody, dt: number, rules: MatchRules): CollisionEvent[] {
     const events: CollisionEvent[] = [];
-
-    if (body.climbingLadderId || body.climbingCage) {
-      return events;
-    }
+    if (body.climbingLadderId || body.climbingCage) return events;
 
     const speed = Math.hypot(body.vx, body.vz);
     body.x += body.vx * dt;
     body.z += body.vz * dt;
-    // Exponential friction
     const damp = Math.exp(-5.5 * dt);
     body.vx *= damp;
     body.vz *= damp;
@@ -144,8 +166,6 @@ export class PhysicsCollision {
     } else {
       body.y = 0;
       const outerLimit = rules.enclosedCell ? RING_HALF + 2.45 : ARENA_FLOOR_LIMIT - 0.55;
-
-      // Push out of ring apron box when at ringside
       const apronHalf = RING_HALF + 0.65;
       if (Math.abs(body.x) < apronHalf && Math.abs(body.z) < apronHalf) {
         const dx = apronHalf - Math.abs(body.x);
@@ -159,23 +179,17 @@ export class PhysicsCollision {
         }
       }
 
-      // Outer barricade or Hell Cell wall
       if (Math.abs(body.x) > outerLimit) {
         body.x = Math.sign(body.x) * outerLimit;
-        if (speed > 2.4) {
-          events.push({ type: rules.enclosedCell ? 'cage_hit' : 'barricade_hit', bodyId: body.id });
-        }
+        if (speed > 2.4) events.push({ type: rules.enclosedCell ? 'cage_hit' : 'barricade_hit', bodyId: body.id });
         body.vx = -body.vx * 0.35;
       }
       if (Math.abs(body.z) > outerLimit) {
         body.z = Math.sign(body.z) * outerLimit;
-        if (speed > 2.4) {
-          events.push({ type: rules.enclosedCell ? 'cage_hit' : 'barricade_hit', bodyId: body.id });
-        }
+        if (speed > 2.4) events.push({ type: rules.enclosedCell ? 'cage_hit' : 'barricade_hit', bodyId: body.id });
         body.vz = -body.vz * 0.35;
       }
 
-      // Announce table check (+X ringside)
       if (body.x > 5.4 && body.x < 7.3 && body.z > -0.4 && body.z < 2.8 && speed > 2.8) {
         events.push({ type: 'announce_table_hit', bodyId: body.id });
       }
@@ -239,9 +253,7 @@ export class PhysicsCollision {
   public findStandingTableNear(body: SpatialBody, maxDist = 1.85): WeaponEntity | null {
     for (const w of this.weapons) {
       if (w.type === 'table' && !w.broken && w.setupStanding && w.inRing === body.inRing) {
-        if (Math.hypot(w.position.x - body.x, w.position.z - body.z) <= maxDist) {
-          return w;
-        }
+        if (Math.hypot(w.position.x - body.x, w.position.z - body.z) <= maxDist) return w;
       }
     }
     return null;

@@ -1,21 +1,23 @@
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import type { ControlSettings, InputState } from '../types/game';
 
+/**
+ * True Simultaneous Multi-Touch Android HUD + Keyboard + Dual-Gamepad Input Controller.
+ * Each pointerId is tracked independently so players can move the virtual joystick with
+ * one thumb while simultaneously tapping/holding Strike, Grapple, Reverse, Finisher, or Pin.
+ */
 export class TouchControls {
   private keys = new Set<string>();
-  private touchButtons = new Set<string>();
+  private activePointerButtons = new Map<number, string>();
   private joyX = 0;
   private joyZ = 0;
-  private joyActive = false;
-  private joyOrigin = { x: 0, y: 0 };
   private joyPointerId: number | null = null;
+  private joyOrigin = { x: 0, y: 0 };
   private settings: ControlSettings;
   private editMode = false;
   private container: HTMLElement | null = null;
   private knobEl: HTMLElement | null = null;
   private onLayoutChange?: (settings: ControlSettings) => void;
-
-  // One-shot pulse latches so quick taps are never missed between frames
   private pulseQueue = new Set<string>();
 
   constructor(settings: ControlSettings, onLayoutChange?: (settings: ControlSettings) => void) {
@@ -31,9 +33,7 @@ export class TouchControls {
 
   public setEditMode(enabled: boolean): void {
     this.editMode = enabled;
-    if (this.container) {
-      this.container.classList.toggle('hud-edit-mode', enabled);
-    }
+    if (this.container) this.container.classList.toggle('hud-edit-mode', enabled);
   }
 
   public mount(container: HTMLElement): void {
@@ -70,8 +70,7 @@ export class TouchControls {
 
   private applyButtonPositions(): void {
     if (!this.container) return;
-    const btns = this.container.querySelectorAll<HTMLElement>('.touch-act-btn');
-    btns.forEach((btn) => {
+    this.container.querySelectorAll<HTMLElement>('.touch-act-btn').forEach((btn) => {
       const id = btn.dataset.act!;
       const cfg = this.settings.buttonLayout[id];
       if (cfg) {
@@ -85,22 +84,20 @@ export class TouchControls {
   private bindJoystick(zone: HTMLElement): void {
     const maxR = 46;
     zone.addEventListener('pointerdown', (e) => {
-      if (this.editMode) return;
+      if (this.editMode || this.joyPointerId !== null) return;
       e.preventDefault();
       zone.setPointerCapture(e.pointerId);
       this.joyPointerId = e.pointerId;
-      this.joyActive = true;
       const rect = zone.getBoundingClientRect();
       this.joyOrigin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
       this.updateJoy(e.clientX, e.clientY, maxR);
     });
     zone.addEventListener('pointermove', (e) => {
-      if (!this.joyActive || e.pointerId !== this.joyPointerId) return;
+      if (e.pointerId !== this.joyPointerId) return;
       this.updateJoy(e.clientX, e.clientY, maxR);
     });
     const end = (e: PointerEvent) => {
       if (e.pointerId !== this.joyPointerId) return;
-      this.joyActive = false;
       this.joyPointerId = null;
       this.joyX = 0;
       this.joyZ = 0;
@@ -125,26 +122,25 @@ export class TouchControls {
   }
 
   private bindButtons(container: HTMLElement): void {
-    const btns = container.querySelectorAll<HTMLElement>('.touch-act-btn');
-    btns.forEach((btn) => {
+    container.querySelectorAll<HTMLElement>('.touch-act-btn').forEach((btn) => {
       const id = btn.dataset.act!;
-      let dragging = false;
+      let dragPointerId: number | null = null;
 
       btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         btn.setPointerCapture(e.pointerId);
         if (this.editMode) {
-          dragging = true;
+          dragPointerId = e.pointerId;
           return;
         }
-        this.touchButtons.add(id);
+        this.activePointerButtons.set(e.pointerId, id);
         this.pulseQueue.add(id);
         btn.classList.add('pressed');
         this.triggerHaptic(id === 'finisher' ? ImpactStyle.Heavy : ImpactStyle.Light);
       });
 
       btn.addEventListener('pointermove', (e) => {
-        if (!dragging || !this.editMode) return;
+        if (e.pointerId !== dragPointerId || !this.editMode) return;
         const rect = container.getBoundingClientRect();
         const xPct = Math.max(8, Math.min(96, ((e.clientX - rect.left) / rect.width) * 100));
         const yPct = Math.max(12, Math.min(92, ((e.clientY - rect.top) / rect.height) * 100));
@@ -155,34 +151,38 @@ export class TouchControls {
         }
       });
 
-      const release = () => {
-        if (dragging) {
-          dragging = false;
+      const release = (e: PointerEvent) => {
+        if (e.pointerId === dragPointerId) {
+          dragPointerId = null;
           this.onLayoutChange?.(this.settings);
           return;
         }
-        this.touchButtons.delete(id);
-        btn.classList.remove('pressed');
+        this.activePointerButtons.delete(e.pointerId);
+        const stillHeld = Array.from(this.activePointerButtons.values()).includes(id);
+        if (!stillHeld) btn.classList.remove('pressed');
       };
       btn.addEventListener('pointerup', release);
       btn.addEventListener('pointercancel', release);
     });
   }
 
+  private isButtonHeld(id: string): boolean {
+    for (const v of this.activePointerButtons.values()) {
+      if (v === id) return true;
+    }
+    return false;
+  }
+
   private bindKeyboard(): void {
     window.addEventListener('keydown', (e) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
-        return;
-      }
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
       const code = e.code;
       this.keys.add(code);
       if (['KeyJ', 'KeyU', 'KeyK', 'KeyL', 'KeyF', 'KeyP', 'KeyE', 'KeyT', 'KeyQ', 'Space', 'Numpad1', 'Numpad2', 'Numpad3', 'Numpad0'].includes(code)) {
         this.pulseQueue.add(code);
       }
     });
-    window.addEventListener('keyup', (e) => {
-      this.keys.delete(e.code);
-    });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
   }
 
   public samplePlayer1(): InputState {
@@ -193,7 +193,6 @@ export class TouchControls {
     if (this.keys.has('KeyW')) mz -= 1;
     if (this.keys.has('KeyS')) mz += 1;
 
-    // Optional Gamepad 0 support
     const gp = navigator.getGamepads?.()?.[0];
     if (gp) {
       if (Math.abs(gp.axes[0]) > 0.18) mx = gp.axes[0];
@@ -204,11 +203,10 @@ export class TouchControls {
       const pulsed = this.pulseQueue.has(touchKey) || this.pulseQueue.has(keyCode);
       this.pulseQueue.delete(touchKey);
       this.pulseQueue.delete(keyCode);
-      const gpHit = gpBtn !== undefined && Boolean(gp?.buttons[gpBtn]?.pressed);
-      return pulsed || gpHit;
+      return pulsed || (gpBtn !== undefined && Boolean(gp?.buttons[gpBtn]?.pressed));
     };
 
-    const reverseHeld = this.touchButtons.has('reverse') || this.keys.has('KeyL') || Boolean(gp?.buttons[4]?.pressed);
+    const reverseHeld = this.isButtonHeld('reverse') || this.keys.has('KeyL') || Boolean(gp?.buttons[4]?.pressed);
     const sprintHeld = this.keys.has('ShiftLeft') || Math.hypot(mx, mz) > 0.88 || Boolean(gp?.buttons[5]?.pressed);
 
     return {
@@ -265,8 +263,6 @@ export class TouchControls {
 
   private triggerHaptic(style: ImpactStyle): void {
     if (!this.settings.hapticsEnabled) return;
-    Haptics.impact({ style }).catch(() => {
-      // web fallback no-op
-    });
+    Haptics.impact({ style }).catch(() => { /* web fallback */ });
   }
 }

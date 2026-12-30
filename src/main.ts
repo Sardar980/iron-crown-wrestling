@@ -61,6 +61,15 @@ async function bootstrap(): Promise<void> {
     }
   });
 
+  // Android WebView first-touch audio unlock
+  const unlockOnce = () => {
+    engine.audio.unlock();
+    window.removeEventListener('pointerdown', unlockOnce);
+    window.removeEventListener('touchstart', unlockOnce);
+  };
+  window.addEventListener('pointerdown', unlockOnce, { passive: true });
+  window.addEventListener('touchstart', unlockOnce, { passive: true });
+
   await configureMobileEnvironment();
   await engine.init();
 }

@@ -4,6 +4,7 @@ export interface MpPlayerInfo {
   peerId: string;
   name: string;
   wrestlerId: string;
+  outfit?: string;
   team: number;
   ready: boolean;
   connected: boolean;
@@ -34,7 +35,7 @@ export class MultiplayerClient {
   public reconnectToken: string | null = null;
   public room: MpRoomInfo | null = null;
   public status: 'disconnected' | 'connecting' | 'connected' = 'disconnected';
-  private serverUrl = 'ws://localhost:8787';
+  public serverUrl = 'ws://localhost:8787';
   private seq = 0;
   private cb: MpCallbacks;
 
@@ -74,10 +75,9 @@ export class MultiplayerClient {
 
         ws.onmessage = (ev) => {
           try {
-            const msg = JSON.parse(String(ev.data));
-            this.handleMessage(msg);
+            this.handleMessage(JSON.parse(String(ev.data)));
           } catch {
-            // ignore malformed
+            // ignore
           }
         };
 
@@ -105,11 +105,7 @@ export class MultiplayerClient {
 
   public disconnect(): void {
     if (this.ws) {
-      try {
-        this.ws.close();
-      } catch {
-        // ignore
-      }
+      try { this.ws.close(); } catch { /* ignore */ }
       this.ws = null;
     }
     this.room = null;
@@ -122,8 +118,15 @@ export class MultiplayerClient {
     }
   }
 
-  public createRoom(mode: 'lan' | 'online', playerName: string, wrestlerId: string, matchType = 'one_on_one', arenaId = 'iron_crown_grand'): void {
-    this.send({ type: 'create_room', mode, playerName, wrestlerId, matchType, arenaId, maxPlayers: 4 });
+  public createRoom(
+    mode: 'lan' | 'online',
+    playerName: string,
+    wrestlerId: string,
+    matchType = 'tag_team_2v2',
+    arenaId = 'iron_pulse_weekly',
+    maxPlayers = 6
+  ): void {
+    this.send({ type: 'create_room', mode, playerName, wrestlerId, matchType, arenaId, maxPlayers });
   }
 
   public joinRoom(code: string, playerName: string, wrestlerId: string): void {
@@ -134,12 +137,7 @@ export class MultiplayerClient {
     this.send({ type: 'quick_match', playerName, wrestlerId });
   }
 
-  public reconnectRoom(code: string): void {
-    if (!this.reconnectToken) return;
-    this.send({ type: 'reconnect', code, reconnectToken: this.reconnectToken });
-  }
-
-  public updatePlayer(patch: { wrestlerId?: string; ready?: boolean; team?: number; matchType?: string; arenaId?: string }): void {
+  public updatePlayer(patch: { wrestlerId?: string; outfit?: string; ready?: boolean; team?: number; matchType?: string; arenaId?: string }): void {
     this.send({ type: 'update_player', ...patch });
   }
 
@@ -184,14 +182,10 @@ export class MultiplayerClient {
         if (this.room) this.cb.onMatchStart(this.room);
         break;
       case 'peer_input':
-        if (msg.peerId && msg.input) {
-          this.cb.onRemoteInput(String(msg.peerId), msg.input as InputState);
-        }
+        if (msg.peerId && msg.input) this.cb.onRemoteInput(String(msg.peerId), msg.input as InputState);
         break;
       case 'state_sync':
-        if (Array.isArray(msg.fighters)) {
-          this.cb.onStateSync(msg.fighters as Array<Record<string, unknown>>);
-        }
+        if (Array.isArray(msg.fighters)) this.cb.onStateSync(msg.fighters as Array<Record<string, unknown>>);
         break;
       case 'error':
         this.cb.onStatusChange(this.status, `MP Error: ${String(msg.reason)}`);

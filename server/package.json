@@ -1,0 +1,12 @@
+{
+  "name": "iron-crown-mp-server",
+  "version": "1.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node src/index.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.1"
+  }
+}

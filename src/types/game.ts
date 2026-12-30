@@ -8,8 +8,10 @@ export type EntranceStyle =
   | 'female_superstar'
   | 'tag_team';
 
+export type OutfitVariant = 'default' | 'ppv_grand_crown' | 'street_hardcore' | 'entrance_jacket';
 export type GraphicsQuality = 'low' | 'medium' | 'high' | 'ultra';
 export type DifficultyLevel = 'rookie' | 'pro' | 'champion' | 'legend';
+export type FacialExpression = 'neutral' | 'roar_angry' | 'pain_sell' | 'blink' | 'victory_smile';
 
 export interface WrestlerStats {
   power: number;
@@ -33,6 +35,18 @@ export interface WrestlerAppearance {
   secondaryColor: [number, number, number];
   accentColor: [number, number, number];
   tattoos: string;
+  faceMorphs?: {
+    headShape?: string;
+    jaw?: number;
+    chin?: number;
+    cheek?: number;
+    nose?: string;
+    noseAmt?: number;
+    brow?: number;
+    age?: number;
+    eyeColor?: [number, number, number];
+    scar?: string;
+  };
 }
 
 export interface WrestlerProfile {
@@ -62,6 +76,8 @@ export interface WrestlerProfile {
   finisherName: string;
   stats: WrestlerStats;
   appearance: WrestlerAppearance;
+  outfits?: OutfitVariant[];
+  selectedOutfit?: OutfitVariant;
   isCustom?: boolean;
   baseModelId?: string;
 }
@@ -76,6 +92,7 @@ export type MoveCategory =
   | 'weapon'
   | 'signature'
   | 'finisher'
+  | 'double_team'
   | 'taunt'
   | 'pin';
 
@@ -100,6 +117,7 @@ export interface MoveDefinition {
   animKey: string;
   victimAnimKey: string;
   crowdPop: number;
+  hitStopMs?: number;
 }
 
 export type MatchTypeId =
@@ -159,8 +177,9 @@ export interface MatchTypeConfig {
 }
 
 export type ArenaId =
+  | 'iron_pulse_weekly'
+  | 'grand_crown_stadium'
   | 'iron_crown_grand'
-  | 'championship_stadium'
   | 'steel_cage_arena'
   | 'iron_hell_cell_arena'
   | 'womens_gala_arena'
@@ -169,6 +188,7 @@ export type ArenaId =
 export interface ArenaConfig {
   id: ArenaId;
   name: string;
+  showBrand: string;
   location: string;
   capacity: string;
   primaryColor: string;
@@ -178,9 +198,10 @@ export interface ArenaConfig {
   unlocked: boolean;
   hasStagePerformers: boolean;
   cageType: 'none' | 'steel_cage' | 'hell_cell';
+  venueStyle: 'tv_flagship' | 'mega_stadium' | 'gala' | 'hardcore' | 'cage';
 }
 
-export type WeaponType = 'chair' | 'table' | 'ladder';
+export type WeaponType = 'chair' | 'table' | 'ladder' | 'kendo_stick' | 'sledgehammer';
 
 export interface WeaponEntity {
   id: string;
@@ -201,6 +222,7 @@ export interface AudioSettings {
   announcer: number;
   sfx: number;
   menu: number;
+  announcerVoice: 'female_synth' | 'male_synth';
 }
 
 export interface TouchLayoutButton {
@@ -220,9 +242,13 @@ export interface ControlSettings {
 
 export interface GameSettings {
   graphics: GraphicsQuality;
+  fpsCap: 30 | 60;
+  dynamicResolution: boolean;
   difficulty: DifficultyLevel;
   entrancesEnabled: boolean;
   stagePerformersEnabled: boolean;
+  cheerleadersEnabled: boolean;
+  slowMoReplayEnabled: boolean;
   audio: AudioSettings;
   controls: ControlSettings;
 }
@@ -233,6 +259,7 @@ export interface MatchParticipantSetup {
   control: 'player1' | 'player2' | 'ai' | 'remote';
   remotePeerId?: string;
   entranceOverride?: EntranceStyle;
+  outfitOverride?: OutfitVariant;
 }
 
 export interface MatchSetupConfig {
@@ -248,9 +275,12 @@ export interface MatchSetupConfig {
     | 'tag_career'
     | 'tournament'
     | 'sovereign_ring'
+    | 'live_event'
+    | 'iron_case_cashin'
     | 'training'
     | 'practice'
     | 'multiplayer';
+  eventTitle?: string;
   championshipTitle?: string;
   trainingLessonId?: string;
   skipEntrances?: boolean;
@@ -263,6 +293,22 @@ export interface TitleReign {
   defenses: number;
   wonDate: string;
   previousHolders: string[];
+  beltAccentHex: string;
+}
+
+export interface IronCaseState {
+  holderId: string;
+  holderName: string;
+  available: boolean;
+  cashedInCount: number;
+}
+
+export interface LiveEventHistoryEntry {
+  eventId: string;
+  eventName: string;
+  date: string;
+  winnerName: string;
+  rating: number;
 }
 
 export interface CareerState {
@@ -280,6 +326,7 @@ export interface CareerState {
   winStreak: number;
   rivalId: string;
   rivalHeat: number;
+  contractTier: string;
   currentObjective: string;
   completedEvents: string[];
   attributeBonuses: WrestlerStats;
@@ -290,7 +337,7 @@ export interface TournamentState {
   name: string;
   style: 'standard' | 'sovereign_ring';
   playerWrestlerId: string;
-  round: number; // 0 = QF, 1 = SF, 2 = Final, 3 = Complete
+  round: number;
   bracket: Array<{ id: string; p1: string; p2: string; winner: string | null }>;
 }
 
@@ -306,7 +353,10 @@ export interface PlayerProfileData {
   unlockedArenas: ArenaId[];
   achievements: string[];
   customWrestlers: WrestlerProfile[];
+  wrestlerOutfits: Record<string, OutfitVariant>;
   titleHistory: TitleReign[];
+  ironCase: IronCaseState;
+  eventHistory: LiveEventHistoryEntry[];
   career: CareerState;
   womensJourneyStage: number;
   championshipJourneyStage: number;
@@ -321,12 +371,14 @@ export interface MatchResultSummary {
   winnerTeam: number;
   method: string;
   durationSec: number;
-  matchRating: number; // 1.0 - 5.0 stars
+  matchRating: number;
   bigMoves: number;
   reversals: number;
   nearFalls: number;
   titleChanged: boolean;
+  championshipTitle?: string;
   newChampionName?: string;
+  canCashInIronCase?: boolean;
   ironManScores?: Record<number, number>;
   postMatchQuote: string;
 }

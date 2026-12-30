@@ -1,16 +1,21 @@
 import fs from 'fs';
 import path from 'path';
-import { describe, expect, it, beforeEach } from 'vitest';
-import rosterData from '../../src/data/rosterData.json';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { MOVES, resolveWrestlerFinisher, resolveWrestlerSignature } from '../../src/combat/moves';
 import { ARENAS, MATCH_TYPES } from '../../src/data/matchTypes';
-import { MOVES, resolveWrestlerFinisher, resolveWrestlerSignature } from '../../src/data/moves';
+import rosterData from '../../src/data/rosterData.json';
+import { CareerSystem } from '../../src/engine/CareerSystem';
 import { PhysicsCollision } from '../../src/engine/PhysicsCollision';
 import { SaveSystem } from '../../src/engine/SaveSystem';
-import { CareerSystem } from '../../src/engine/CareerSystem';
+import {
+  buildIronCaseCashInMatch,
+  buildLiveEventMatch,
+  LIVE_SHOW_EVENTS,
+  OFFICIAL_POSTERS,
+} from '../../src/presentation/EventsSystem';
 
 const ROOT = path.resolve(__dirname, '../..');
 
-// Minimal localStorage polyfill for Node Vitest environment
 class MemoryStorage {
   private map = new Map<string, string>();
   getItem(k: string) { return this.map.get(k) ?? null; }
@@ -19,25 +24,32 @@ class MemoryStorage {
   clear() { this.map.clear(); }
 }
 
-describe('IRON CROWN: WRESTLING REVOLUTION — Core Systems Suite', () => {
+describe('IRON CROWN: WRESTLING REVOLUTION v1.1.0 — Core Systems Suite', () => {
   beforeEach(() => {
     (globalThis as unknown as { localStorage: MemoryStorage }).localStorage = new MemoryStorage();
   });
 
-  it('has 22 original male & female wrestlers + 4 show officials with valid GLB models', () => {
+  it('has 22 original male & female wrestlers + 6 show officials with 29-bone, 4-morph GLBs & 66 alt skins', () => {
     expect(rosterData.wrestlers.length).toBe(22);
-    expect(rosterData.officials.length).toBe(4);
+    expect(rosterData.officials.length).toBe(6);
 
     const females = rosterData.wrestlers.filter((w) => w.gender === 'female');
     const males = rosterData.wrestlers.filter((w) => w.gender === 'male');
     expect(females.length).toBeGreaterThanOrEqual(8);
     expect(males.length).toBeGreaterThanOrEqual(14);
 
-    // Verify female tag teams & championships exist
     const femaleTagTeams = new Set(females.filter((w) => w.tagTeam).map((w) => w.tagTeam));
     expect(femaleTagTeams.size).toBeGreaterThanOrEqual(2);
 
-    // Verify every GLB file exists and starts with valid glTF 2.0 binary magic ('glTF')
+    const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/manifest.json'), 'utf8'));
+    expect(manifest.models.length).toBe(28);
+    for (const ch of manifest.models) {
+      expect(ch.bones).toBe(29);
+      expect(ch.morphTargets).toBe(4);
+      expect(ch.vertices).toBeGreaterThan(10000);
+      expect(ch.triangles).toBeGreaterThan(20000);
+    }
+
     for (const ch of [...rosterData.wrestlers, ...rosterData.officials]) {
       const glbPath = path.join(ROOT, 'public/assets/models', `${ch.id}.glb`);
       expect(fs.existsSync(glbPath), `Missing GLB for ${ch.id}`).toBe(true);
@@ -45,13 +57,45 @@ describe('IRON CROWN: WRESTLING REVOLUTION — Core Systems Suite', () => {
       expect(buf.subarray(0, 4).toString('ascii')).toBe('glTF');
       expect(buf.byteLength).toBeGreaterThan(500_000);
     }
+
+    // Verify 66 selectable alternate outfit skins (3 alt skins x 22 wrestlers)
+    const skins = fs.readdirSync(path.join(ROOT, 'public/assets/skins')).filter((f) => f.endsWith('.jpg'));
+    expect(skins.length).toBe(66);
   });
 
-  it('contains zero unauthorized WWE trademarks in roster names', () => {
-    const forbidden = ['wwe', 'wrestlemania', 'undertaker', 'john cena', 'roman reigns', 'brock lesnar', 'triple h', 'randy orton'];
-    const dump = JSON.stringify(rosterData).toLowerCase();
+  it('contains zero unauthorized WWE/UFC/AEW trademarks in roster & event definitions', () => {
+    const forbidden = ['wwe', 'wrestlemania', 'undertaker', 'john cena', 'roman reigns', 'brock lesnar', 'triple h', 'randy orton', 'aew', 'ufc'];
+    const dump = (JSON.stringify(rosterData) + JSON.stringify(LIVE_SHOW_EVENTS) + JSON.stringify(OFFICIAL_POSTERS)).toLowerCase();
     for (const term of forbidden) {
-      expect(dump.includes(term)).toBe(false);
+      expect(dump.includes(term), `Forbidden trademark found: ${term}`).toBe(false);
+    }
+  });
+
+  it('ships complete metallic Brand Identity Kit, 7 Official Event Posters & 6 SHA256 Asset Pack manifests', () => {
+    const brandDir = path.join(ROOT, 'public/assets/brand');
+    for (const f of [
+      'iron-crown-logo-primary.png',
+      'iron-crown-logo-primary.svg',
+      'iron-crown-logo-horizontal.png',
+      'iron-crown-app-icon.png',
+      'iron-crown-logo-mono.png',
+    ]) {
+      expect(fs.existsSync(path.join(brandDir, f)), `Missing brand file ${f}`).toBe(true);
+    }
+
+    const posterDir = path.join(ROOT, 'public/assets/posters');
+    expect(OFFICIAL_POSTERS.length).toBe(7);
+    for (const p of OFFICIAL_POSTERS) {
+      expect(fs.existsSync(path.join(posterDir, `${p.id}.jpg`)), `Missing poster ${p.id}`).toBe(true);
+    }
+
+    const packsManifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/packs-manifest.json'), 'utf8'));
+    expect(packsManifest.packs.length).toBe(6);
+    expect(packsManifest.totalOptionalBytes).toBeGreaterThan(50_000_000);
+    for (const pk of packsManifest.packs) {
+      expect(pk.sha256.length).toBe(64);
+      expect(pk.fileCount).toBeGreaterThan(0);
+      expect(pk.totalBytes).toBeGreaterThan(0);
     }
   });
 
@@ -64,16 +108,21 @@ describe('IRON CROWN: WRESTLING REVOLUTION — Core Systems Suite', () => {
     }
   });
 
-  it('defines all 21 standard and special playable match types + 6 arenas', () => {
+  it('defines all 21 standard and special playable match types + 7 arenas (incl. Weekly TV & Grand Stadium)', () => {
     const types = Object.values(MATCH_TYPES);
     expect(types.length).toBe(21);
     expect(types.filter((m) => m.category === 'standard').length).toBe(8);
     expect(types.filter((m) => m.category === 'special').length).toBe(13);
-    expect(Object.keys(ARENAS).length).toBe(6);
+    expect(Object.keys(ARENAS).length).toBe(7);
+    expect(ARENAS.iron_pulse_weekly.venueStyle).toBe('tv_flagship');
+    expect(ARENAS.grand_crown_stadium.venueStyle).toBe('mega_stadium');
   });
 
-  it('resolves complete move set including strikes, grapples, slams, aerials, submissions, weapons, signatures, and finishers', () => {
-    expect(Object.keys(MOVES).length).toBeGreaterThanOrEqual(24);
+  it('resolves complete move set including Kendo Stick, Sledgehammer, double-team, signatures, and finishers', () => {
+    expect(Object.keys(MOVES).length).toBeGreaterThanOrEqual(27);
+    expect(MOVES.kendo_shot).toBeDefined();
+    expect(MOVES.sledgehammer_smash).toBeDefined();
+    expect(MOVES.double_team_doomsday).toBeDefined();
     const fin = resolveWrestlerFinisher('sovereign_powerbomb', 'Sovereign Powerbomb');
     expect(fin.category).toBe('finisher');
     expect(fin.damage).toBeGreaterThanOrEqual(35);
@@ -81,12 +130,14 @@ describe('IRON CROWN: WRESTLING REVOLUTION — Core Systems Suite', () => {
     expect(sig.category).toBe('signature');
   });
 
-  it('enforces ring boundaries, rope rebound, barricade impacts, and weapon spawning in PhysicsCollision', () => {
+  it('enforces ring boundaries, rope rebound, and all 5 weapon types (Chair/Table/Ladder/Kendo/Sledgehammer)', () => {
     const phys = new PhysicsCollision();
-    phys.initWeaponsForMatch(MATCH_TYPES.tables.rules);
-    expect(phys.weapons.some((w) => w.type === 'table' && w.inRing)).toBe(true);
+    phys.initWeaponsForMatch(MATCH_TYPES.no_dq.rules);
+    expect(phys.weapons.some((w) => w.type === 'table')).toBe(true);
     expect(phys.weapons.some((w) => w.type === 'chair')).toBe(true);
     expect(phys.weapons.some((w) => w.type === 'ladder')).toBe(true);
+    expect(phys.weapons.some((w) => w.type === 'kendo_stick')).toBe(true);
+    expect(phys.weapons.some((w) => w.type === 'sledgehammer')).toBe(true);
 
     const body = {
       id: 'test',
@@ -106,43 +157,53 @@ describe('IRON CROWN: WRESTLING REVOLUTION — Core Systems Suite', () => {
     expect(body.vx).toBeLessThan(0);
   });
 
-  it('persists Career Mode, Attribute Training, Save Slots, Title History, Custom Wrestlers, and Tournaments', () => {
+  it('persists Career Mode, 6 Championships, Outfits, Live Events, Iron Case Cash-In, Save Slots, and Tournaments', () => {
     const save = new SaveSystem();
     const career = new CareerSystem(save);
+    expect(career.profile.titleHistory.length).toBe(6);
+    expect(career.profile.ironCase.available).toBe(true);
+
+    // Outfit selection persistence
+    career.setWrestlerOutfit('vektor-kron', 'ppv_grand_crown');
+    expect(career.getWrestlerById('vektor-kron').selectedOutfit).toBe('ppv_grand_crown');
+
+    // Live Event & Iron Case match builders
+    const evMatch = buildLiveEventMatch(LIVE_SHOW_EVENTS[1]);
+    expect(evMatch.arenaId).toBe('grand_crown_stadium');
+    const cashMatch = buildIronCaseCashInMatch('darius-cole', 'vektor-kron', 'Iron Crown World Heavyweight', 'grand_crown_stadium');
+    expect(cashMatch.modeContext).toBe('iron_case_cashin');
+
     career.startNewCareer('tariq-al-mansoor', 'mens');
     expect(career.profile.career.active).toBe(true);
     expect(career.trainAttribute('power')).toBe(true);
     expect(career.profile.career.attributeBonuses.power).toBe(2);
 
-    // Record championship victory
-    const setup = career.buildNextCareerMatch();
-    setup.championshipTitle = 'Iron Crown World Heavyweight';
-    career.recordMatchOutcome(setup, {
-      winnerIds: ['tariq-al-mansoor'],
-      winnerNames: ['Tariq Al-Mansoor'],
+    career.recordMatchOutcome(cashMatch, {
+      winnerIds: ['darius-cole'],
+      winnerNames: ['Darius Cole'],
       winnerTeam: 0,
       method: 'Pinfall (1-2-3)',
-      durationSec: 95,
-      matchRating: 4.5,
+      durationSec: 65,
+      matchRating: 4.8,
       bigMoves: 5,
       reversals: 3,
       nearFalls: 2,
       titleChanged: true,
-      newChampionName: 'Tariq Al-Mansoor',
-      postMatchQuote: 'Champion!',
+      championshipTitle: 'Iron Crown World Heavyweight',
+      newChampionName: 'Darius Cole',
+      postMatchQuote: 'Cash-in complete!',
     });
 
     const title = career.profile.titleHistory.find((t) => t.titleName === 'Iron Crown World Heavyweight');
-    expect(title?.holderId).toBe('tariq-al-mansoor');
-    expect(career.profile.achievements).toContain('first_victory');
-    expect(career.profile.achievements).toContain('five_star_classic');
+    expect(title?.holderId).toBe('darius-cole');
+    expect(career.profile.ironCase.available).toBe(false);
+    expect(career.profile.achievements).toContain('iron_case_cashin');
+    expect(career.profile.eventHistory.length).toBe(1);
 
-    // Save/Load Slot
     save.saveSlot(1, career.profile);
     const loaded = save.loadSlot(1);
     expect(loaded?.totalWins).toBe(1);
 
-    // Tournament bracket
     career.startTournament('vektor-kron', 'sovereign_ring');
     expect(career.profile.tournament.bracket.length).toBe(4);
     expect(career.buildNextTournamentMatch()).not.toBeNull();

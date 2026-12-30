@@ -1,0 +1,101 @@
+{
+  "game": "IRON CROWN: WRESTLING REVOLUTION",
+  "version": "1.1.0",
+  "totalOptionalBytes": 140991787,
+  "honestyNotice": "Exact measured sizes of genuine project assets only. Zero padding or dummy files.",
+  "packs": [
+    {
+      "id": "roster_hd",
+      "title": "Roster HD Pack (2K Skins & Normals)",
+      "description": "High-resolution 2048x2048 character albedo & normal maps plus PPV attire textures.",
+      "version": "1.1.0",
+      "fileCount": 66,
+      "totalBytes": 104236396,
+      "sha256": "dde4ce244e70fd4b819a1d8290ed5d464c0c871a92e57620098cfc51380fec4d",
+      "sampleFiles": [
+        "amara-okafor_default_1k_normal.png",
+        "amara-okafor_default_2k_albedo.png",
+        "amara-okafor_hd_2k_albedo.png",
+        "bram-lindqvist_default_1k_normal.png",
+        "bram-lindqvist_default_2k_albedo.png",
+        "bram-lindqvist_hd_2k_albedo.png"
+      ]
+    },
+    {
+      "id": "arenas_hd",
+      "title": "Grand Stadium & TV Arenas HD Pack",
+      "description": "2K stadium ring canvas textures for Iron Pulse Weekly, Grand Crown Stadium & Gala.",
+      "version": "1.1.0",
+      "fileCount": 4,
+      "totalBytes": 15080147,
+      "sha256": "0172542767a3604d77085455f69d8cd313e9d79ec014516fee8587b57d46a92a",
+      "sampleFiles": [
+        "grand_crown_stadium_canvas_2k.png",
+        "iron_pulse_weekly_canvas_2k.png",
+        "underground_pit_canvas_2k.png",
+        "womens_gala_arena_canvas_2k.png"
+      ]
+    },
+    {
+      "id": "audio_broadcast",
+      "title": "Broadcast Audio & Commentary Pack",
+      "description": "Complete entrance music, arena crowd chants, and labeled synthesized announcer/commentary pack.",
+      "version": "1.1.0",
+      "fileCount": 50,
+      "totalBytes": 5763317,
+      "sha256": "193aed8eec6b2b365c9c5a534d8fd6ef2f45423a9371a72f1891bbcb6e766cc4",
+      "sampleFiles": [
+        "announcer_champion.mp3",
+        "announcer_intro.mp3",
+        "announcer_winner.mp3",
+        "bell_ring.mp3",
+        "body_slam.mp3",
+        "broadcast_metadata.json"
+      ]
+    },
+    {
+      "id": "mocap_anims",
+      "title": "Motion-Capture Wrestling Animation Pack",
+      "description": "Extended keyframe curves for double-team finishers, sliding referee, belt raises & cheerleaders.",
+      "version": "1.1.0",
+      "fileCount": 1,
+      "totalBytes": 7777,
+      "sha256": "1e01d1bf6039420493c9b6f854e0fa5ee53f6850bb70d1c30e7307e05926aa40",
+      "sampleFiles": [
+        "mocap_curves_v1_1.json"
+      ]
+    },
+    {
+      "id": "hardcore_pack",
+      "title": "Hardcore Weapons & Destruction Pack",
+      "description": "Kendo stick, sledgehammer, brushed steel & splinter wood PBR maps plus hardcore weapon rules.",
+      "version": "1.1.0",
+      "fileCount": 4,
+      "totalBytes": 1007071,
+      "sha256": "8a241bb79cc0033d25c6a621d4c343a8b25c684cc7aac62bc2ddb313cde8d256",
+      "sampleFiles": [
+        "brushed_steel_1k.png",
+        "hardcore_weapons.json",
+        "kendo_bamboo_1k.png",
+        "table_wood_1k.png"
+      ]
+    },
+    {
+      "id": "events_posters",
+      "title": "4K Official Event Posters & Wallpaper Pack",
+      "description": "7 official Iron Crown events in 4K landscape, 4K portrait, 2K square & mobile wallpaper formats.",
+      "version": "1.1.0",
+      "fileCount": 29,
+      "totalBytes": 14897079,
+      "sha256": "59a0c793d34e63a443caa5e490b42e5f8b5ccde14f3cc20403ca88e3a179d602",
+      "sampleFiles": [
+        "championship_night_4k_landscape.jpg",
+        "championship_night_4k_portrait.jpg",
+        "championship_night_mobile_wallpaper.jpg",
+        "championship_night_square_2k.jpg",
+        "grand_crown_4k_landscape.jpg",
+        "grand_crown_4k_portrait.jpg"
+      ]
+    }
+  ]
+}

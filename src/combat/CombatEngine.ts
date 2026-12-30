@@ -1,8 +1,14 @@
 import * as THREE from 'three';
+import type { ArenaSystem } from '../arenas/ArenaSystem';
+import { RING_DECK_Y, RING_HALF } from '../arenas/ArenaSystem';
+import type { AnimClipName, AnimationSystem } from '../characters/AnimationSystem';
+import type { CharacterInstance, CharacterSystem } from '../characters/CharacterSystem';
 import { MATCH_TYPES } from '../data/matchTypes';
-import { MOVES, resolveWrestlerFinisher, resolveWrestlerSignature } from '../data/moves';
+import type { AudioSystem } from '../engine/AudioSystem';
+import { PhysicsCollision, type SpatialBody } from '../engine/PhysicsCollision';
 import type {
   DifficultyLevel,
+  FacialExpression,
   InputState,
   MatchResultSummary,
   MatchRules,
@@ -11,11 +17,7 @@ import type {
   WrestlerProfile,
 } from '../types/game';
 import { AISystem } from './AISystem';
-import type { AnimClipName, AnimationSystem } from './AnimationSystem';
-import { ArenaSystem, RING_DECK_Y, RING_HALF } from './ArenaSystem';
-import type { AudioSystem } from './AudioSystem';
-import type { CharacterInstance, CharacterSystem } from './CharacterSystem';
-import { PhysicsCollision, type SpatialBody } from './PhysicsCollision';
+import { MOVES, resolveWrestlerFinisher, resolveWrestlerSignature } from './moves';
 
 export type FighterState =
   | 'idle'
@@ -44,7 +46,7 @@ export interface WrestlerFighter extends SpatialBody {
   hp: number;
   maxHp: number;
   stamina: number;
-  momentum: number; // 0..100 (75 = Signature, 100 = Finisher)
+  momentum: number;
   state: FighterState;
   animClip: AnimClipName;
   activeMove: MoveDefinition | null;
@@ -58,16 +60,21 @@ export interface WrestlerFighter extends SpatialBody {
   comboResetTimer: number;
   heldWeaponId: string | null;
   targetId: string | null;
-  beltProgress: number; // 0..100 for Ladder Match / Cage Escape
+  beltProgress: number;
   ringOutTimer: number;
   dqWarnings: number;
+  cornerSlotIndex: number;
+  pinBreakupCooldown: number;
 }
 
 export interface CombatHudSnapshot {
   matchName: string;
+  eventTitle: string;
   elapsedSec: number;
   ironManRemainingSec: number;
   ironManScores: Record<number, number>;
+  slowMoReplayActive: boolean;
+  nearFallZoomActive: boolean;
   fighters: Array<{
     id: string;
     name: string;
@@ -93,7 +100,7 @@ export interface CombatHudSnapshot {
     pinnedName: string;
     pinnedId: string;
     count: number;
-    kickoutMeter: number; // 0..100
+    kickoutMeter: number;
     isPlayerPinned: boolean;
   } | null;
   submissionState: {
@@ -101,7 +108,7 @@ export interface CombatHudSnapshot {
     attackerName: string;
     victimName: string;
     victimId: string;
-    progress: number; // 0..100 (100 = tap out)
+    progress: number;
     isPlayerVictim: boolean;
   } | null;
   lmsCount: { active: boolean; victimName: string; count: number } | null;
@@ -130,6 +137,12 @@ export class CombatEngine {
   public ended = false;
   public elapsedSec = 0;
 
+  // AAA Combat Feel: Hit-Stop Freeze, Slow-Mo Finisher Instant Replay, 2.9 Near-Fall Zoom!
+  public hitStopTimer = 0;
+  public slowMoTimer = 0;
+  public slowMoFocusPos = new THREE.Vector3(0, RING_DECK_Y + 1.1, 0);
+  public nearFallZoomActive = false;
+
   private ai = new AISystem();
   private refereeChar: CharacterInstance | null = null;
   private refX = 0;
@@ -142,15 +155,10 @@ export class CombatEngine {
     timer: number;
     count: number;
     kickoutMeter: number;
+    partnerSaveAttempted: boolean;
   } | null = null;
 
-  private subState: {
-    attackerId: string;
-    victimId: string;
-    progress: number;
-    timer: number;
-  } | null = null;
-
+  private subState: { attackerId: string; victimId: string; progress: number; timer: number } | null = null;
   private lmsState: { victimId: string; timer: number; count: number } | null = null;
   private ironManScores: Record<number, number> = { 0: 0, 1: 0 };
 
@@ -173,7 +181,6 @@ export class CombatEngine {
     'Pin Your Opponent for a 3-Count (Pin Button / P)',
   ];
   private trainingProgress = 0;
-
   private callbacks: CombatCallbacks;
   private hudThrottle = 0;
 
@@ -183,7 +190,13 @@ export class CombatEngine {
 
   public initMatch(
     setup: MatchSetupConfig,
-    spawnedFighters: Array<{ profile: WrestlerProfile; character: CharacterInstance; team: number; control: WrestlerFighter['control']; remotePeerId?: string }>,
+    spawnedFighters: Array<{
+      profile: WrestlerProfile;
+      character: CharacterInstance;
+      team: number;
+      control: WrestlerFighter['control'];
+      remotePeerId?: string;
+    }>,
     referee: CharacterInstance | null,
     rumbleReserve: WrestlerProfile[],
     rumbleSpawnHandler?: (p: WrestlerProfile) => Promise<CharacterInstance>
@@ -210,6 +223,9 @@ export class CombatEngine {
     this.rumbleNextTimer = 12;
     this.rumbleSpawnHandler = rumbleSpawnHandler;
     this.elapsedSec = 0;
+    this.hitStopTimer = 0;
+    this.slowMoTimer = 0;
+    this.nearFallZoomActive = false;
     this.active = true;
     this.ended = false;
     this.bigMoves = 0;
@@ -220,10 +236,14 @@ export class CombatEngine {
     this.trainingProgress = 0;
 
     const legalPerTeam = new Set<number>();
+    const teamCornerCounts: Record<number, number> = {};
 
     this.fighters = spawnedFighters.map((item, idx) => {
       const isLegal = this.rules.tagTeamRules ? !legalPerTeam.has(item.team) : true;
       if (isLegal) legalPerTeam.add(item.team);
+
+      const cornerSlot = teamCornerCounts[item.team] ?? 0;
+      teamCornerCounts[item.team] = cornerSlot + 1;
 
       const startSpots: Array<[number, number, number]> = [
         [-1.65, -0.25, Math.PI / 2],
@@ -239,14 +259,17 @@ export class CombatEngine {
       let sry = startSpots[idx % startSpots.length][2];
 
       if (this.rules.tagTeamRules && !isLegal) {
-        // Place corner tag partner on the team corner
         const sign = item.team === 0 ? -1 : 1;
-        sx = sign * (RING_HALF - 0.38);
-        sz = sign * (RING_HALF - 0.38);
+        const offset = (cornerSlot - 1) * 0.82;
+        sx = sign * (RING_HALF - 0.36);
+        sz = sign * (RING_HALF - 0.36 - offset);
         sry = sign < 0 ? Math.PI * 0.25 : -Math.PI * 0.75;
       }
 
       const maxHp = Math.round(90 + item.profile.stats.toughness * 0.35);
+      // Iron Case Cash-In starts defending champ fatigued (realistic post-match cash-in!)
+      const startHp = setup.modeContext === 'iron_case_cashin' && item.team === 1 ? Math.round(maxHp * 0.42) : maxHp;
+
       item.character.root.position.set(sx, RING_DECK_Y, sz);
       item.character.root.rotation.set(0, sry, 0);
 
@@ -270,10 +293,10 @@ export class CombatEngine {
         climbingLadderId: null,
         climbingCage: false,
         climbHeight: 0,
-        hp: maxHp,
+        hp: startHp,
         maxHp,
         stamina: 100,
-        momentum: setup.modeContext === 'practice' ? 100 : 15,
+        momentum: setup.modeContext === 'practice' || setup.modeContext === 'iron_case_cashin' ? 100 : 15,
         state: 'idle',
         animClip: 'idle',
         activeMove: null,
@@ -290,10 +313,15 @@ export class CombatEngine {
         beltProgress: 0,
         ringOutTimer: 0,
         dqWarnings: 0,
+        cornerSlotIndex: cornerSlot,
+        pinBreakupCooldown: 0,
       };
     });
 
-    this.showBanner(`${this.matchName.toUpperCase()} — BELL RINGS!`, 2.4);
+    this.showBanner(
+      setup.eventTitle ? `${setup.eventTitle} — ${this.matchName.toUpperCase()}!` : `${this.matchName.toUpperCase()} — BELL RINGS!`,
+      2.4
+    );
   }
 
   public showBanner(text: string, duration = 2.2): void {
@@ -303,7 +331,7 @@ export class CombatEngine {
   }
 
   public update(
-    dt: number,
+    rawDt: number,
     elapsed: number,
     player1Input: InputState,
     player2Input: InputState | null,
@@ -312,34 +340,47 @@ export class CombatEngine {
     arena: ArenaSystem,
     audio: AudioSystem,
     anim: AnimationSystem,
-    chars: CharacterSystem
+    chars: CharacterSystem,
+    slowMoEnabled = true
   ): void {
     if (!this.active || this.ended) return;
 
+    // 1. Hit-stop freeze frame (impact pause for AAA weight)
+    if (this.hitStopTimer > 0) {
+      this.hitStopTimer = Math.max(0, this.hitStopTimer - rawDt);
+      return;
+    }
+
+    // 2. Slow-Mo Finisher Instant Replay dilation
+    let dt = rawDt;
+    if (this.slowMoTimer > 0) {
+      this.slowMoTimer = Math.max(0, this.slowMoTimer - rawDt);
+      dt = rawDt * 0.36;
+    }
+
     this.elapsedSec += dt;
     if (this.bannerTimer > 0) {
-      this.bannerTimer = Math.max(0, this.bannerTimer - dt);
+      this.bannerTimer = Math.max(0, this.bannerTimer - rawDt);
       if (this.bannerTimer === 0) this.bannerText = '';
     }
     this.crowdExcitement = Math.max(0.25, this.crowdExcitement - dt * 0.04);
     arena.setCrowdExcitement(this.crowdExcitement);
     audio.setCrowdExcitement(this.crowdExcitement);
 
-    // 1. Iron Man Match Clock Check
+    // 3. Iron Man Clock Check
     if (this.rules.ironManDurationSec > 0 && this.elapsedSec >= this.rules.ironManDurationSec) {
       const s0 = this.ironManScores[0] ?? 0;
       const s1 = this.ironManScores[1] ?? 0;
       if (s0 !== s1) {
-        const winTeam = s0 > s1 ? 0 : 1;
-        this.concludeMatch(winTeam, `Iron Man Decision (${s0} - ${s1})`, audio);
+        this.concludeMatch(s0 > s1 ? 0 : 1, `Iron Man Decision (${s0} - ${s1})`, arena, audio);
         return;
       } else {
         this.showBanner('SUDDEN DEATH OVERTIME! NEXT FALL WINS!', 3.0);
-        this.rules.ironManDurationSec = 0; // next fall decides
+        this.rules.ironManDurationSec = 0;
       }
     }
 
-    // 2. Royal Rumble Timed Entrants
+    // 4. Royal Rumble Queue
     if (this.rumbleQueue.length > 0 && this.fighters.filter((f) => !f.eliminated).length < 6) {
       this.rumbleNextTimer -= dt;
       if (this.rumbleNextTimer <= 0) {
@@ -349,8 +390,10 @@ export class CombatEngine {
       }
     }
 
-    // 3. Process Each Fighter
+    // 5. Update Fighters
     const isPractice = this.setup?.modeContext === 'practice';
+    const autoBlink = Math.sin(elapsed * 0.9) > 0.97 ? 1.0 : 0.0;
+
     for (const f of this.fighters) {
       if (f.eliminated) {
         f.character.root.visible = false;
@@ -358,51 +401,41 @@ export class CombatEngine {
       }
 
       if (f.hitFlash > 0) f.hitFlash = Math.max(0, f.hitFlash - dt * 3.5);
+      if (f.pinBreakupCooldown > 0) f.pinBreakupCooldown = Math.max(0, f.pinBreakupCooldown - dt);
       if (f.comboResetTimer > 0) {
         f.comboResetTimer -= dt;
         if (f.comboResetTimer <= 0) f.comboStep = 0;
       }
 
-      // Regenerate stamina when idle/moving
       const stamRegen = f.state === 'idle' ? 14 : f.state === 'downed' ? 9 : 3;
       f.stamina = Math.min(100, f.stamina + stamRegen * dt);
 
-      // Select input source
       let input: InputState;
-      if (f.control === 'player1') {
-        input = player1Input;
-      } else if (f.control === 'player2' && player2Input) {
-        input = player2Input;
-      } else if (f.control === 'remote' && f.remotePeerId && remoteInputs[f.remotePeerId]) {
-        input = remoteInputs[f.remotePeerId];
-      } else {
-        input = this.ai.computeInput(f, this.fighters, this.physics.weapons, this.rules, difficulty, dt, isPractice);
-      }
+      if (f.control === 'player1') input = player1Input;
+      else if (f.control === 'player2' && player2Input) input = player2Input;
+      else if (f.control === 'remote' && f.remotePeerId && remoteInputs[f.remotePeerId]) input = remoteInputs[f.remotePeerId];
+      else input = this.ai.computeInput(f, this.fighters, this.physics.weapons, this.rules, difficulty, dt, isPractice);
 
-      // Keep illegal tag-team corner partners standing at their corner
       if (!f.legal) {
         this.updateCornerPartner(f, dt);
         anim.applyPose(f.character, 'idle', elapsed, 0, 0.16, f.profile.gender === 'female');
+        chars.setExpression(f.character, 'neutral', 0, autoBlink);
         continue;
       }
 
-      // Ensure valid target
       this.ensureTarget(f, input.switchTarget);
       if (input.switchTarget && this.rules.tagTeamRules) {
         this.tryTagPartner(f, audio);
       }
 
-      this.stepFighterState(f, input, dt, arena, audio);
+      this.stepFighterState(f, input, dt, arena, audio, slowMoEnabled);
 
-      // Physics step & Arena Collisions
       const colEvents = this.physics.stepBody(f, dt, this.rules);
       for (const ev of colEvents) {
         if (ev.type === 'rope_rebound') {
           arena.triggerRopeBounce();
           void audio.playOneShot('rope_bounce', 'sfx', 0.8);
-          if (f.state === 'whipped') {
-            f.state = 'idle';
-          }
+          if (f.state === 'whipped') f.state = 'idle';
         } else if (ev.type === 'barricade_hit' || ev.type === 'cage_hit') {
           f.hp = Math.max(1, f.hp - 6);
           f.hitFlash = 0.85;
@@ -414,6 +447,7 @@ export class CombatEngine {
           f.hp = Math.max(1, f.hp - 16);
           f.state = 'downed';
           f.downTimer = 3.0;
+          this.hitStopTimer = 0.07;
           void audio.playOneShot('table_break', 'sfx', 1.0);
           audio.playCommentary('comm_weapon');
           this.callbacks.onCameraShake(0.6);
@@ -421,38 +455,45 @@ export class CombatEngine {
         }
       }
 
-      // Ring-out count check (standard matches)
       if (this.rules.countOut && !f.inRing) {
         f.ringOutTimer += dt;
         if (f.ringOutTimer >= 10) {
-          this.handleEliminationOrWin(f, null, 'Count-Out (10)', audio);
+          this.handleEliminationOrWin(f, null, 'Count-Out (10)', arena, audio);
           if (this.ended) return;
         }
       } else {
         f.ringOutTimer = 0;
       }
 
-      // Update held weapon transform
       if (f.heldWeaponId) {
         const w = this.physics.weapons.find((wp) => wp.id === f.heldWeaponId);
         if (w) {
           w.inRing = f.inRing;
-          w.position.x = f.x + Math.sin(f.rotY) * 0.55;
+          w.position.x = f.x + Math.sin(f.rotY) * 0.58;
           w.position.y = f.y + 1.05;
-          w.position.z = f.z + Math.cos(f.rotY) * 0.55;
+          w.position.z = f.z + Math.cos(f.rotY) * 0.58;
           w.rotationY = f.rotY;
         }
       }
 
-      // Sync visual transform + skeletal animation
       f.character.root.position.set(f.x, f.y, f.z);
       f.character.root.rotation.y = f.rotY;
       const prog = f.actionDuration > 0 ? Math.min(1, f.actionTimer / f.actionDuration) : 0;
       anim.applyPose(f.character, f.animClip, elapsed, prog, 0.24, f.profile.gender === 'female');
-      chars.setDamageVisual(f.character, f.hp / f.maxHp, f.hitFlash);
+
+      // Drive live FACS facial morph targets + stamina-linked sweat sheen!
+      const expr: FacialExpression =
+        f.state === 'victory'
+          ? 'victory_smile'
+          : f.state === 'downed' || f.state === 'stunned' || f.state === 'submission_trapped' || f.hitFlash > 0.2
+            ? 'pain_sell'
+            : f.state === 'attacking' || f.state === 'taunt' || f.state === 'submission_apply'
+              ? 'roar_angry'
+              : 'neutral';
+      chars.setExpression(f.character, expr, expr === 'neutral' ? 0 : 0.9, autoBlink);
+      chars.setDamageAndSweat(f.character, f.hp / f.maxHp, f.stamina / 100, f.hitFlash, 7);
     }
 
-    // 4. Separate overlapping bodies
     for (let i = 0; i < this.fighters.length; i++) {
       for (let j = i + 1; j < this.fighters.length; j++) {
         const a = this.fighters[i];
@@ -463,17 +504,13 @@ export class CombatEngine {
       }
     }
 
-    // 5. Update Pinfall, Submission, Last Man Standing & Referee
-    this.updatePinfall(dt, player1Input, player2Input, audio);
-    this.updateSubmission(dt, player1Input, player2Input, audio);
-    this.updateLastManStanding(dt, audio);
+    this.updatePinfall(dt, player1Input, player2Input, arena, audio);
+    this.updateSubmission(dt, player1Input, player2Input, arena, audio);
+    this.updateLastManStanding(dt, arena, audio);
     this.updateReferee(dt, elapsed, anim);
-
-    // 6. Sync 3D Weapons in Arena
     arena.syncWeapons(this.physics.weapons);
 
-    // 7. Throttled HUD broadcast (~20Hz)
-    this.hudThrottle += dt;
+    this.hudThrottle += rawDt;
     if (this.hudThrottle >= 0.05) {
       this.hudThrottle = 0;
       this.callbacks.onHudUpdate(this.buildHudSnapshot());
@@ -485,19 +522,15 @@ export class CombatEngine {
     input: InputState,
     dt: number,
     arena: ArenaSystem,
-    audio: AudioSystem
+    audio: AudioSystem,
+    slowMoEnabled: boolean
   ): void {
-    // 1. Pinned / Pinning / Submission handled by dedicated updaters
-    if (f.state === 'pinned' || f.state === 'pinning' || f.state === 'submission_apply' || f.state === 'submission_trapped') {
-      return;
-    }
+    if (f.state === 'pinned' || f.state === 'pinning' || f.state === 'submission_apply' || f.state === 'submission_trapped') return;
 
-    // 2. Climbing Ladder or Steel Cage
     if (f.state === 'climbing') {
       const climbSpeed = 1.45;
-      if (input.moveZ < -0.2 || input.contextAction) {
-        f.climbHeight = Math.min(2.6, f.climbHeight + climbSpeed * dt);
-      } else if (input.moveZ > 0.35) {
+      if (input.moveZ < -0.2 || input.contextAction) f.climbHeight = Math.min(2.6, f.climbHeight + climbSpeed * dt);
+      else if (input.moveZ > 0.35) {
         f.climbHeight = Math.max(0, f.climbHeight - climbSpeed * dt);
         if (f.climbHeight <= 0.05) {
           f.climbingLadderId = null;
@@ -510,18 +543,17 @@ export class CombatEngine {
       f.y = RING_DECK_Y + f.climbHeight;
       f.animClip = f.climbingCage ? 'cage_climb' : 'ladder_climb';
 
-      // At top of ladder or cage -> grab championship belt or escape cage!
       if (f.climbHeight >= 2.45) {
         if (f.climbingLadderId && this.rules.ladderObjective) {
           f.beltProgress = Math.min(100, f.beltProgress + 34 * dt);
           if (f.beltProgress >= 100) {
-            this.concludeMatch(f.team, `${f.profile.name} Retrieved the Championship!`, audio, [f]);
+            this.concludeMatch(f.team, `${f.profile.name} Retrieved the Championship!`, arena, audio, [f]);
             return;
           }
         } else if (f.climbingCage && this.rules.cageEscape) {
           f.beltProgress = Math.min(100, f.beltProgress + 36 * dt);
           if (f.beltProgress >= 100) {
-            this.concludeMatch(f.team, `${f.profile.name} Escaped the Steel Cage!`, audio, [f]);
+            this.concludeMatch(f.team, `${f.profile.name} Escaped the Steel Cage!`, arena, audio, [f]);
             return;
           }
         }
@@ -529,11 +561,10 @@ export class CombatEngine {
       return;
     }
 
-    // 3. Downed / Selling / Recovery
     if (f.state === 'downed') {
       f.animClip = 'knockdown_back';
       f.downTimer -= dt;
-      if (input.strike || input.grapple) f.downTimer -= dt * 0.8; // mash to recover faster
+      if (input.strike || input.grapple) f.downTimer -= dt * 0.8;
       if (f.downTimer <= 0 && !this.lmsState) {
         f.state = 'getup';
         f.actionTimer = 0;
@@ -560,13 +591,12 @@ export class CombatEngine {
       return;
     }
 
-    // 4. Active Attack / Grapple / Finisher Execution
     if (f.state === 'attacking' && f.activeMove) {
       f.actionTimer += dt;
       const move = f.activeMove;
       if (!f.impactFired && f.actionTimer >= move.impactTime) {
         f.impactFired = true;
-        this.resolveMoveImpact(f, move, arena, audio);
+        this.resolveMoveImpact(f, move, arena, audio, slowMoEnabled);
       }
       if (f.actionTimer >= f.actionDuration) {
         f.state = 'idle';
@@ -577,7 +607,6 @@ export class CombatEngine {
       return;
     }
 
-    // 5. Reversal Check (interrupt incoming attacker if inside reversal window!)
     if (input.reverse) {
       const attacker = this.fighters.find(
         (other) =>
@@ -593,12 +622,10 @@ export class CombatEngine {
         this.executeReversal(f, attacker, audio);
         return;
       }
-      // Otherwise hold athletic block stance
       f.animClip = 'block';
       return;
     }
 
-    // 6. Irish Whip running state
     if (f.state === 'whipped') {
       f.actionTimer += dt;
       f.animClip = 'whip_run';
@@ -606,7 +633,6 @@ export class CombatEngine {
       return;
     }
 
-    // 7. Movement & Facing
     const mag = Math.hypot(input.moveX, input.moveZ);
     const target = this.getTarget(f);
     if (mag > 0.08) {
@@ -614,7 +640,6 @@ export class CombatEngine {
       const sprinting = input.sprint && f.stamina > 8 && !f.onTopRope;
       const moveSpeed = (sprinting ? 4.9 : 2.75) * speedStat;
       if (sprinting) f.stamina = Math.max(0, f.stamina - 15 * dt);
-
       const mx = input.moveX / Math.max(1, mag);
       const mz = input.moveZ / Math.max(1, mag);
       if (!f.onTopRope) {
@@ -625,17 +650,11 @@ export class CombatEngine {
       f.animClip = f.heldWeaponId ? 'weapon_carry' : sprinting ? 'run' : 'walk';
     } else {
       f.animClip = f.heldWeaponId ? 'weapon_carry' : 'idle';
-      if (target) {
-        f.rotY = Math.atan2(target.x - f.x, target.z - f.z);
-      }
+      if (target) f.rotY = Math.atan2(target.x - f.x, target.z - f.z);
     }
 
-    // 8. Context Actions (Weapon Pickup/Drop, Ladder Climb, Cage Climb, Top Rope, Ring In/Out, Irish Whip)
-    if (input.contextAction) {
-      if (this.tryContextAction(f, target, arena, audio)) return;
-    }
+    if (input.contextAction && this.tryContextAction(f, target, arena, audio)) return;
 
-    // 9. Taunt
     if (input.taunt) {
       f.state = 'taunt';
       f.animClip = 'taunt';
@@ -645,18 +664,15 @@ export class CombatEngine {
       f.stamina = Math.min(100, f.stamina + 10);
       audio.playCrowdReaction(f.profile.alignment === 'heel' ? 'boo' : 'cheer');
       this.crowdExcitement = Math.min(1, this.crowdExcitement + 0.14);
-      if (this.setup?.modeContext === 'training' && this.trainingGoalIndex === 2) {
-        this.advanceTrainingGoal();
-      }
+      if (this.setup?.modeContext === 'training' && this.trainingGoalIndex === 2) this.advanceTrainingGoal();
       return;
     }
 
-    // 10. Pinfall or Submission Attempt
     if (input.pin && target) {
       const dist = Math.hypot(target.x - f.x, target.z - f.z);
       if (target.state === 'downed' && dist < 1.85 && target.inRing === f.inRing) {
         if (this.rules.pinfall && (f.inRing || this.rules.fallsCountAnywhere)) {
-          this.startPinfall(f, target, audio);
+          this.startPinfall(f, target);
           return;
         }
         if (this.rules.submission) {
@@ -669,67 +685,69 @@ export class CombatEngine {
       }
     }
 
-    // 11. Finisher / Signature Execution
     if (input.finisher && target && f.momentum >= 75) {
+      // Check for 2v2 / 3v3 Double-Team Finisher when near own team partner!
+      if (this.rules.tagTeamRules && f.momentum >= 85) {
+        const partner = this.fighters.find((p) => p.team === f.team && p.id !== f.id && !p.eliminated);
+        if (partner && Math.hypot(partner.x - f.x, partner.z - f.z) < 2.6 && Math.hypot(target.x - f.x, target.z - f.z) < 2.4) {
+          f.momentum = Math.max(0, f.momentum - 85);
+          this.startMove(f, target, MOVES.double_team_doomsday);
+          this.showBanner(`DOUBLE-TEAM FINISHER! ${f.profile.name.toUpperCase()} & ${partner.profile.name.toUpperCase()}!`, 2.2);
+          return;
+        }
+      }
       const isFin = f.momentum >= 100;
       const move = isFin
         ? resolveWrestlerFinisher(f.profile.finisherMove, f.profile.finisherName)
         : resolveWrestlerSignature(f.profile.signatureMove, f.profile.signatureName);
       if (Math.hypot(target.x - f.x, target.z - f.z) <= move.range + 0.45 && target.inRing === f.inRing) {
         f.momentum = isFin ? 0 : Math.max(25, f.momentum - 55);
-        this.startMove(f, target, move, audio);
+        this.startMove(f, target, move);
         this.showBanner(isFin ? `FINISHER! ${move.name.toUpperCase()}!` : `SIGNATURE! ${move.name.toUpperCase()}!`, 2.0);
         return;
       }
     }
 
-    // 12. Strikes & Grapples (Context-Sensitive + Weight-Aware)
     if (input.strike || input.heavyStrike) {
       if (f.heldWeaponId) {
-        this.startMove(f, target, MOVES.chair_shot, audio);
+        const w = this.physics.weapons.find((wp) => wp.id === f.heldWeaponId);
+        const wMove = w?.type === 'kendo_stick' ? MOVES.kendo_shot : w?.type === 'sledgehammer' ? MOVES.sledgehammer_smash : MOVES.chair_shot;
+        this.startMove(f, target, wMove);
         return;
       }
       if (f.onTopRope) {
-        this.startMove(f, target, MOVES.top_rope_elbow, audio);
+        this.startMove(f, target, MOVES.top_rope_elbow);
         return;
       }
       const nearCorner = target && this.physics.isNearCorner(target).near;
       let move: MoveDefinition;
-      if (nearCorner && input.heavyStrike) {
-        move = MOVES.corner_splash;
-      } else if (input.sprint && mag > 0.3) {
-        move = f.profile.style === 'High-Flyer' ? MOVES.dropkick : MOVES.clothesline;
-      } else if (input.heavyStrike) {
-        move = f.profile.style === 'High-Flyer' ? MOVES.dropkick : f.comboStep % 2 === 0 ? MOVES.heavy_kick : MOVES.knee_strike;
-      } else {
+      if (nearCorner && input.heavyStrike) move = MOVES.corner_splash;
+      else if (input.sprint && mag > 0.3) move = f.profile.style === 'High-Flyer' ? MOVES.dropkick : MOVES.clothesline;
+      else if (input.heavyStrike) move = f.profile.style === 'High-Flyer' ? MOVES.dropkick : f.comboStep % 2 === 0 ? MOVES.heavy_kick : MOVES.knee_strike;
+      else {
         const combo = [MOVES.jab_punch, MOVES.forearm_elbow, MOVES.heavy_kick, MOVES.knee_strike];
         move = combo[f.comboStep % combo.length];
         f.comboStep = (f.comboStep + 1) % combo.length;
         f.comboResetTimer = 1.4;
       }
-      this.startMove(f, target, move, audio);
+      this.startMove(f, target, move);
       return;
     }
 
     if (input.grapple && target) {
       const dist = Math.hypot(target.x - f.x, target.z - f.z);
       if (dist <= 2.0 && target.inRing === f.inRing) {
-        // Check if near standing table -> Powerbomb Through Table!
         const nearTable = this.physics.findStandingTableNear(target, 1.85);
         if (nearTable) {
-          this.startMove(f, target, MOVES.table_slam, audio);
+          this.startMove(f, target, MOVES.table_slam);
           return;
         }
-        // Directional & Weight-Dependent Grapple Selection
         const weightRatio = f.profile.weightLbs / Math.max(120, target.profile.weightLbs);
         let move: MoveDefinition;
-        if (input.moveZ < -0.35) {
-          move = weightRatio >= 0.80 || target.hp < 55 ? MOVES.powerbomb : MOVES.tornado_ddt;
-        } else if (input.moveZ > 0.35) {
-          move = f.profile.style === 'Powerhouse' ? MOVES.chokeslam : MOVES.german_suplex;
-        } else if (Math.abs(input.moveX) > 0.35) {
-          move = f.profile.style === 'Technical' ? MOVES.vertical_suplex : MOVES.spinebuster;
-        } else {
+        if (input.moveZ < -0.35) move = weightRatio >= 0.80 || target.hp < 55 ? MOVES.powerbomb : MOVES.tornado_ddt;
+        else if (input.moveZ > 0.35) move = f.profile.style === 'Powerhouse' ? MOVES.chokeslam : MOVES.german_suplex;
+        else if (Math.abs(input.moveX) > 0.35) move = f.profile.style === 'Technical' ? MOVES.vertical_suplex : MOVES.spinebuster;
+        else {
           const pool =
             f.profile.style === 'Powerhouse'
               ? [MOVES.body_slam, MOVES.spinebuster, MOVES.chokeslam]
@@ -738,22 +756,13 @@ export class CombatEngine {
                 : [MOVES.snap_ddt, MOVES.neckbreaker, MOVES.tornado_ddt];
           move = pool[Math.floor(Math.random() * pool.length)];
         }
-        // Weight safety fallback if light wrestler attempts heavy lift on fresh giant
-        if (move.minWeightRatio && weightRatio < move.minWeightRatio && target.hp > 65) {
-          move = MOVES.snap_ddt;
-        }
-        this.startMove(f, target, move, audio);
+        if (move.minWeightRatio && weightRatio < move.minWeightRatio && target.hp > 65) move = MOVES.snap_ddt;
+        this.startMove(f, target, move);
       }
     }
   }
 
-  private tryContextAction(
-    f: WrestlerFighter,
-    target: WrestlerFighter | null,
-    arena: ArenaSystem,
-    audio: AudioSystem
-  ): boolean {
-    // Drop held weapon
+  private tryContextAction(f: WrestlerFighter, target: WrestlerFighter | null, arena: ArenaSystem, audio: AudioSystem): boolean {
     if (f.heldWeaponId) {
       const w = this.physics.weapons.find((wp) => wp.id === f.heldWeaponId);
       if (w) {
@@ -764,7 +773,6 @@ export class CombatEngine {
       return true;
     }
 
-    // Climb standing Ladder
     const ladder = this.physics.findNearestWeapon(f, 1.35, 'ladder');
     if (ladder && ladder.setupStanding && f.inRing) {
       f.climbingLadderId = ladder.id;
@@ -775,13 +783,13 @@ export class CombatEngine {
       return true;
     }
 
-    // Pick up nearby Chair or Stand up Ladder
-    const nearW = this.physics.findNearestWeapon(f, 1.5);
+    const nearW = this.physics.findNearestWeapon(f, 1.65);
     if (nearW) {
-      if (nearW.type === 'chair') {
+      if (nearW.type === 'chair' || nearW.type === 'kendo_stick' || nearW.type === 'sledgehammer') {
         nearW.heldById = f.id;
         f.heldWeaponId = nearW.id;
         void audio.playOneShot('ladder_hit', 'sfx', 0.6);
+        this.showBanner(`${f.profile.name.toUpperCase()} GRABS ${nearW.type.replace('_', ' ').toUpperCase()}!`, 1.4);
         return true;
       } else if (nearW.type === 'ladder' && !nearW.setupStanding) {
         nearW.setupStanding = true;
@@ -796,7 +804,6 @@ export class CombatEngine {
       }
     }
 
-    // Steel Cage Climb
     if (this.rules.cageEscape && f.inRing && this.physics.isNearRingEdge(f)) {
       f.climbingCage = true;
       f.state = 'climbing';
@@ -804,7 +811,6 @@ export class CombatEngine {
       return true;
     }
 
-    // Climb Top Rope at corner turnbuckle
     const corner = this.physics.isNearCorner(f);
     if (corner.near && !f.onTopRope && f.inRing) {
       f.onTopRope = true;
@@ -815,19 +821,16 @@ export class CombatEngine {
       return true;
     }
 
-    // Irish Whip if close to standing opponent inside ring
     if (target && target.inRing === f.inRing && target.state === 'idle' && Math.hypot(target.x - f.x, target.z - f.z) < 1.7) {
-      this.startMove(f, target, MOVES.irish_whip, audio);
+      this.startMove(f, target, MOVES.irish_whip);
       return true;
     }
 
-    // Springboard Attack if near rope with target in ring
     if (f.inRing && this.physics.isNearRingEdge(f) && target && target.inRing && Math.hypot(target.x - f.x, target.z - f.z) < 3.2 && f.profile.style === 'High-Flyer') {
-      this.startMove(f, target, MOVES.springboard_cutter, audio);
+      this.startMove(f, target, MOVES.springboard_cutter);
       return true;
     }
 
-    // Enter / Exit Ring
     if (!this.rules.cageEscape && this.physics.isNearRingEdge(f)) {
       f.inRing = !f.inRing;
       if (f.inRing) {
@@ -848,7 +851,7 @@ export class CombatEngine {
     return false;
   }
 
-  private startMove(attacker: WrestlerFighter, target: WrestlerFighter | null, move: MoveDefinition, _audio: AudioSystem): void {
+  private startMove(attacker: WrestlerFighter, target: WrestlerFighter | null, move: MoveDefinition): void {
     attacker.state = 'attacking';
     attacker.activeMove = move;
     attacker.actionTargetId = target?.id ?? null;
@@ -864,9 +867,9 @@ export class CombatEngine {
         move.category === 'grapple' ||
         move.category === 'slam' ||
         move.category === 'signature' ||
-        move.category === 'finisher';
+        move.category === 'finisher' ||
+        move.category === 'double_team';
       if (isHoldMove && Math.hypot(target.x - attacker.x, target.z - attacker.z) <= move.range + 0.55) {
-        // Pull victim cleanly into grapple position so they can't walk out of a locked slam/finisher (still reversible!)
         target.vx = 0;
         target.vz = 0;
         target.x = attacker.x + Math.sin(attacker.rotY) * 0.95;
@@ -880,7 +883,8 @@ export class CombatEngine {
     attacker: WrestlerFighter,
     move: MoveDefinition,
     arena: ArenaSystem,
-    audio: AudioSystem
+    audio: AudioSystem,
+    slowMoEnabled: boolean
   ): void {
     const target = this.fighters.find((f) => f.id === attacker.actionTargetId && !f.eliminated && f.legal);
     if (!target || target.inRing !== attacker.inRing) return;
@@ -888,7 +892,6 @@ export class CombatEngine {
     const dist = Math.hypot(target.x - attacker.x, target.z - attacker.z);
     if (dist > move.range + 0.65) return;
 
-    // Knock opponent off ladder/cage if hit while climbing!
     if (target.climbingLadderId || target.climbingCage) {
       target.climbingLadderId = null;
       target.climbingCage = false;
@@ -896,7 +899,6 @@ export class CombatEngine {
       target.y = RING_DECK_Y;
     }
 
-    // Power & Toughness scaling
     const powerMul = 0.8 + (attacker.profile.stats.power / 100) * 0.45;
     const toughMul = 1.15 - (target.profile.stats.toughness / 100) * 0.3;
     const isBlocking = target.animClip === 'block' && move.category === 'strike';
@@ -907,26 +909,42 @@ export class CombatEngine {
     attacker.momentum = Math.min(100, attacker.momentum + move.momentumGain);
     target.momentum = Math.min(100, target.momentum + Math.round(move.momentumGain * 0.35));
 
-    // Audio & Camera Juice
+    // Hit-stop freeze frame & Slow-Mo Finisher Instant Replay!
+    if (move.category === 'finisher' || move.category === 'double_team') {
+      this.hitStopTimer = 0.08;
+      if (slowMoEnabled) {
+        this.slowMoTimer = 1.35;
+        this.slowMoFocusPos.set(target.x, target.y + 1.0, target.z);
+      }
+    } else if (move.hitStopMs) {
+      this.hitStopTimer = move.hitStopMs / 1000;
+    } else if (move.damage >= 18) {
+      this.hitStopTimer = 0.05;
+    }
+
+    // Kendo Stick bamboo splinter particle VFX!
+    if (move.id === 'kendo_shot') {
+      arena.triggerSplinterBurst(target.x, target.y + 1.15, target.z);
+    }
+
     const pan = Math.max(-0.8, Math.min(0.8, target.x / 5));
     void audio.playOneShot(move.sfx, 'sfx', move.category === 'finisher' ? 1.0 : 0.88, pan, 0.06);
     this.crowdExcitement = Math.min(1, this.crowdExcitement + move.crowdPop * 0.45);
 
-    if (move.category === 'finisher') {
+    if (move.category === 'finisher' || move.category === 'double_team') {
       this.bigMoves++;
-      this.callbacks.onCameraShake(0.68);
+      this.callbacks.onCameraShake(0.72);
       audio.playCommentary('comm_finisher');
       audio.playCrowdReaction('cheer');
     } else if (move.damage >= 16) {
       this.bigMoves++;
-      this.callbacks.onCameraShake(0.32);
+      this.callbacks.onCameraShake(0.35);
       if (move.category === 'weapon') audio.playCommentary('comm_weapon');
       else if (Math.random() < 0.45) audio.playCommentary('comm_big_move');
     } else {
       this.callbacks.onCameraShake(0.12);
     }
 
-    // Training Academy objective progression
     if (this.setup?.modeContext === 'training') {
       if (this.trainingGoalIndex === 0 && move.category === 'strike') {
         this.trainingProgress++;
@@ -936,7 +954,6 @@ export class CombatEngine {
       }
     }
 
-    // Irish Whip impulse
     if (move.category === 'irish_whip') {
       const dirX = Math.sin(attacker.rotY);
       const dirZ = Math.cos(attacker.rotY);
@@ -947,7 +964,6 @@ export class CombatEngine {
       return;
     }
 
-    // Weapon durability & DQ check
     if (move.category === 'weapon' && attacker.heldWeaponId) {
       const w = this.physics.weapons.find((wp) => wp.id === attacker.heldWeaponId);
       if (w) {
@@ -959,9 +975,10 @@ export class CombatEngine {
         }
       }
       if (this.rules.disqualification) {
-        attacker.dqWarnings++;
+        // Sledgehammer is instant DQ; chair/kendo gives 1 referee warning first
+        attacker.dqWarnings += move.id === 'sledgehammer_smash' ? 2 : 1;
         if (attacker.dqWarnings >= 2) {
-          this.handleEliminationOrWin(attacker, target, 'Disqualification (Illegal Weapon)', audio);
+          this.handleEliminationOrWin(attacker, target, 'Disqualification (Illegal Weapon)', arena, audio);
           return;
         } else {
           this.showBanner('REFEREE WARNING! WEAPON USE RISKS DISQUALIFICATION!', 2.0);
@@ -969,40 +986,33 @@ export class CombatEngine {
       }
     }
 
-    // Table Break check (Tables Match win condition or hardcore break!)
     const nearTable = this.physics.findStandingTableNear(target, 1.9);
     if (nearTable && (move.id === 'table_slam' || move.category === 'finisher' || move.category === 'slam')) {
       nearTable.broken = true;
       nearTable.setupStanding = false;
+      arena.triggerSplinterBurst(nearTable.position.x, nearTable.position.y + 0.7, nearTable.position.z);
+      this.hitStopTimer = 0.08;
       void audio.playOneShot('table_break', 'sfx', 1.0);
-      this.callbacks.onCameraShake(0.65);
+      this.callbacks.onCameraShake(0.68);
       this.showBanner(`${target.profile.name.toUpperCase()} SMASHED THROUGH THE TABLE!`, 2.4);
       if (this.rules.tableBreakWin) {
-        this.concludeMatch(attacker.team, `${attacker.profile.name} Put ${target.profile.name} Through a Table!`, audio, [attacker]);
+        this.concludeMatch(attacker.team, `${attacker.profile.name} Put ${target.profile.name} Through a Table!`, arena, audio, [attacker]);
         return;
       }
     }
 
-    // Submission Move Transition
     if (move.category === 'submission') {
       this.startSubmission(attacker, target, audio);
       return;
     }
 
-    // Over-the-Top-Rope Elimination (Royal Rumble & Battle Royal)
-    if (
-      this.rules.overTopRopeElimination &&
-      target.hp <= 42 &&
-      move.knockdown &&
-      this.physics.isNearRingEdge(target)
-    ) {
+    if (this.rules.overTopRopeElimination && target.hp <= 42 && move.knockdown && this.physics.isNearRingEdge(target)) {
       this.showBanner(`${target.profile.name.toUpperCase()} ELIMINATED OVER THE TOP ROPE!`, 2.4);
       audio.playCrowdReaction('cheer');
-      this.handleEliminationOrWin(target, attacker, 'Over-the-Top-Rope Elimination', audio);
+      this.handleEliminationOrWin(target, attacker, 'Over-the-Top-Rope Elimination', arena, audio);
       return;
     }
 
-    // Knockdown / Stagger Impulse
     const pushDirX = Math.sin(attacker.rotY);
     const pushDirZ = Math.cos(attacker.rotY);
     if (move.knockdown || target.hp <= 0) {
@@ -1011,8 +1021,6 @@ export class CombatEngine {
       target.downTimer = Math.max(1.8, 4.4 - (target.hp / target.maxHp) * 2.2);
       target.vx = pushDirX * 3.4;
       target.vz = pushDirZ * 3.4;
-
-      // Last Man Standing 10-count trigger
       if (this.rules.lastManStandingCount && target.hp <= 22 && !this.lmsState) {
         this.lmsState = { victimId: target.id, timer: 0, count: 0 };
         this.showBanner('LAST MAN STANDING — REFEREE COUNT BEGINS!', 2.0);
@@ -1029,6 +1037,7 @@ export class CombatEngine {
 
   private executeReversal(defender: WrestlerFighter, attacker: WrestlerFighter, audio: AudioSystem): void {
     this.reversals++;
+    this.hitStopTimer = 0.04;
     attacker.state = 'stunned';
     attacker.activeMove = null;
     attacker.actionTimer = 0;
@@ -1046,13 +1055,10 @@ export class CombatEngine {
     audio.playCommentary('comm_reversal');
     audio.playCrowdReaction('cheer');
     this.showBanner(`REVERSAL BY ${defender.profile.name.toUpperCase()}!`, 1.4);
-
-    if (this.setup?.modeContext === 'training' && this.trainingGoalIndex === 2) {
-      this.advanceTrainingGoal();
-    }
+    if (this.setup?.modeContext === 'training' && this.trainingGoalIndex === 2) this.advanceTrainingGoal();
   }
 
-  private startPinfall(pinner: WrestlerFighter, pinned: WrestlerFighter, _audio: AudioSystem): void {
+  private startPinfall(pinner: WrestlerFighter, pinned: WrestlerFighter): void {
     if (this.pinState) return;
     pinner.state = 'pinning';
     pinner.animClip = 'pin_cover';
@@ -1067,36 +1073,65 @@ export class CombatEngine {
       timer: 0,
       count: 0,
       kickoutMeter: 0,
+      partnerSaveAttempted: false,
     };
     this.showBanner(`${pinner.profile.name.toUpperCase()} GOES FOR THE COVER!`, 1.4);
   }
 
-  private updatePinfall(dt: number, p1: InputState, p2: InputState | null, audio: AudioSystem): void {
-    if (!this.pinState) return;
+  private updatePinfall(dt: number, p1: InputState, p2: InputState | null, arena: ArenaSystem, audio: AudioSystem): void {
+    if (!this.pinState) {
+      this.nearFallZoomActive = false;
+      return;
+    }
     const pinner = this.fighters.find((f) => f.id === this.pinState!.pinnerId);
     const pinned = this.fighters.find((f) => f.id === this.pinState!.pinnedId);
     if (!pinner || !pinned) {
       this.pinState = null;
+      this.nearFallZoomActive = false;
       return;
     }
 
     this.pinState.timer += dt;
+    // Dramatic 2.9 Near-Fall camera zoom-in between count 2 and count 3!
+    this.nearFallZoomActive = this.pinState.count >= 2;
 
-    // Kickout input progress
+    // 2v2 / 3v3 Tag Team AI Partner Pin Break-Up Save!
+    if (this.rules.tagTeamRules && this.pinState.count === 2 && !this.pinState.partnerSaveAttempted && pinned.hp > 12) {
+      this.pinState.partnerSaveAttempted = true;
+      const saver = this.fighters.find(
+        (f) => f.team === pinned.team && f.id !== pinned.id && !f.eliminated && f.pinBreakupCooldown <= 0
+      );
+      if (saver && Math.random() < 0.42) {
+        saver.pinBreakupCooldown = 25;
+        this.pinState = null;
+        this.nearFallZoomActive = false;
+        pinner.state = 'stunned';
+        pinner.actionTimer = 0;
+        pinner.actionDuration = 0.8;
+        pinned.state = 'getup';
+        pinned.actionTimer = 0;
+        pinned.actionDuration = 0.6;
+        pinned.hp = Math.max(pinned.hp, 14);
+        this.nearFalls++;
+        audio.playCrowdReaction('nearfall');
+        this.showBanner(`TAG PARTNER SAVE! ${saver.profile.name.toUpperCase()} BREAKS UP THE PIN AT 2.9!`, 2.2);
+        return;
+      }
+    }
+
     const pinnedInput = pinned.control === 'player1' ? p1 : pinned.control === 'player2' ? p2 : null;
     const hpBoost = 12 + (pinned.hp / pinned.maxHp) * 58;
     if (pinnedInput && (pinnedInput.strike || pinnedInput.reverse || pinnedInput.grapple || pinnedInput.pin)) {
-      this.pinState.kickoutMeter += (hpBoost * 1.15) * dt * 2.4;
+      this.pinState.kickoutMeter += hpBoost * 1.15 * dt * 2.4;
     } else if (pinned.control === 'ai') {
-      // AI kicks out reliably if HP > 26, struggles below 20
       const aiRate = pinned.hp > 28 ? 55 : pinned.hp > 14 ? 26 : 8;
       this.pinState.kickoutMeter += aiRate * dt;
     }
 
-    // Kickout success!
     if (this.pinState.kickoutMeter >= 100) {
       const wasNearFall = this.pinState.count >= 2;
       this.pinState = null;
+      this.nearFallZoomActive = false;
       pinner.state = 'stunned';
       pinner.actionTimer = 0;
       pinner.actionDuration = 0.7;
@@ -1111,15 +1146,14 @@ export class CombatEngine {
         this.nearFalls++;
         audio.playCrowdReaction('nearfall');
         audio.playCommentary('comm_nearfall');
-        this.crowdExcitement = Math.min(1, this.crowdExcitement + 0.35);
-        this.showBanner(`KICKOUT AT TWO! ${pinned.profile.name.toUpperCase()} SURVIVES!`, 2.0);
+        this.crowdExcitement = Math.min(1, this.crowdExcitement + 0.38);
+        this.showBanner(`2.9 NEAR-FALL KICKOUT! ${pinned.profile.name.toUpperCase()} SURVIVES!`, 2.0);
       } else {
         this.showBanner(`${pinned.profile.name.toUpperCase()} KICKS OUT!`, 1.4);
       }
       return;
     }
 
-    // Referee 1 - 2 - 3 count cadence
     const nextCount = Math.floor(this.pinState.timer / 1.05);
     if (nextCount > this.pinState.count && nextCount <= 3) {
       this.pinState.count = nextCount;
@@ -1127,10 +1161,9 @@ export class CombatEngine {
       this.showBanner(`COUNT: ${nextCount}!`, 0.9);
       if (nextCount === 3) {
         this.pinState = null;
-        if (this.setup?.modeContext === 'training' && this.trainingGoalIndex === 3) {
-          this.advanceTrainingGoal();
-        }
-        this.handleFallScored(pinner, pinned, 'Pinfall (1-2-3)', audio);
+        this.nearFallZoomActive = false;
+        if (this.setup?.modeContext === 'training' && this.trainingGoalIndex === 3) this.advanceTrainingGoal();
+        this.handleFallScored(pinner, pinned, 'Pinfall (1-2-3)', arena, audio);
       }
     }
   }
@@ -1141,17 +1174,12 @@ export class CombatEngine {
     attacker.animClip = 'submission_apply';
     victim.state = 'submission_trapped';
     victim.animClip = 'submission_trapped';
-    this.subState = {
-      attackerId: attacker.id,
-      victimId: victim.id,
-      progress: 45,
-      timer: 0,
-    };
+    this.subState = { attackerId: attacker.id, victimId: victim.id, progress: 45, timer: 0 };
     audio.playCrowdReaction('nearfall');
     this.showBanner(`SUBMISSION LOCKED IN ON ${victim.profile.name.toUpperCase()}!`, 2.0);
   }
 
-  private updateSubmission(dt: number, p1: InputState, p2: InputState | null, audio: AudioSystem): void {
+  private updateSubmission(dt: number, p1: InputState, p2: InputState | null, arena: ArenaSystem, audio: AudioSystem): void {
     if (!this.subState) return;
     const att = this.fighters.find((f) => f.id === this.subState!.attackerId);
     const vic = this.fighters.find((f) => f.id === this.subState!.victimId);
@@ -1166,12 +1194,9 @@ export class CombatEngine {
     const attRate = 14 + (att.profile.stats.technical / 100) * 14 + (1 - vic.hp / vic.maxHp) * 18;
     const vicInput = vic.control === 'player1' ? p1 : vic.control === 'player2' ? p2 : null;
     let escapeRate = vic.control === 'ai' ? (vic.hp > 32 ? 28 : 12) : 6;
-    if (vicInput && (vicInput.strike || vicInput.reverse || vicInput.grapple)) {
-      escapeRate += 40;
-    }
+    if (vicInput && (vicInput.strike || vicInput.reverse || vicInput.grapple)) escapeRate += 40;
 
     this.subState.progress += (attRate - escapeRate) * dt;
-
     if (this.subState.progress <= 0 || this.subState.timer > 6.5) {
       this.subState = null;
       att.state = 'idle';
@@ -1181,11 +1206,11 @@ export class CombatEngine {
       this.showBanner(`${vic.profile.name.toUpperCase()} BREAKS FREE!`, 1.5);
     } else if (this.subState.progress >= 100) {
       this.subState = null;
-      this.handleFallScored(att, vic, 'Submission Tap-Out', audio);
+      this.handleFallScored(att, vic, 'Submission Tap-Out', arena, audio);
     }
   }
 
-  private updateLastManStanding(dt: number, audio: AudioSystem): void {
+  private updateLastManStanding(dt: number, arena: ArenaSystem, audio: AudioSystem): void {
     if (!this.lmsState) return;
     const vic = this.fighters.find((f) => f.id === this.lmsState!.victimId);
     if (!vic || vic.state !== 'downed') {
@@ -1202,23 +1227,17 @@ export class CombatEngine {
       if (next >= 10) {
         this.lmsState = null;
         const winner = this.fighters.find((f) => f.team !== vic.team && !f.eliminated);
-        if (winner) {
-          this.concludeMatch(winner.team, 'Last Man Standing (10-Count KO)', audio, [winner]);
-        }
+        if (winner) this.concludeMatch(winner.team, 'Last Man Standing (10-Count KO)', arena, audio, [winner]);
       }
     }
   }
 
-  private handleFallScored(winner: WrestlerFighter, loser: WrestlerFighter, method: string, audio: AudioSystem): void {
-    // Iron Man Match: tally score & continue
+  private handleFallScored(winner: WrestlerFighter, loser: WrestlerFighter, method: string, arena: ArenaSystem, audio: AudioSystem): void {
     if (this.rules.ironManDurationSec > 0) {
       this.ironManScores[winner.team] = (this.ironManScores[winner.team] ?? 0) + 1;
       void audio.playOneShot('bell_ring', 'sfx', 0.8);
       audio.playCrowdReaction('cheer');
-      this.showBanner(
-        `FALL SCORED! ${winner.profile.name.toUpperCase()} (${this.ironManScores[0]} - ${this.ironManScores[1]})`,
-        2.4
-      );
+      this.showBanner(`FALL SCORED! ${winner.profile.name.toUpperCase()} (${this.ironManScores[0]} - ${this.ironManScores[1]})`, 2.4);
       winner.state = 'idle';
       loser.state = 'getup';
       loser.actionTimer = 0;
@@ -1227,14 +1246,14 @@ export class CombatEngine {
       loser.stamina = 80;
       return;
     }
-
-    this.handleEliminationOrWin(loser, winner, method, audio);
+    this.handleEliminationOrWin(loser, winner, method, arena, audio);
   }
 
   private handleEliminationOrWin(
     eliminatedFighter: WrestlerFighter,
     victor: WrestlerFighter | null,
     method: string,
+    arena: ArenaSystem,
     audio: AudioSystem
   ): void {
     if (this.rules.eliminationMode) {
@@ -1248,25 +1267,25 @@ export class CombatEngine {
         return;
       }
       const survivors = this.fighters.filter((f) => !f.eliminated);
-      if (survivors.length > 0) {
-        this.concludeMatch(survivors[0].team, method, audio, survivors);
-      }
+      if (survivors.length > 0) this.concludeMatch(survivors[0].team, method, arena, audio, survivors);
       return;
     }
-
     const winningTeam = victor ? victor.team : this.fighters.find((f) => f.team !== eliminatedFighter.team)?.team ?? 0;
-    this.concludeMatch(winningTeam, method, audio, victor ? [victor] : undefined);
+    this.concludeMatch(winningTeam, method, arena, audio, victor ? [victor] : undefined);
   }
 
   private concludeMatch(
     winnerTeam: number,
     method: string,
+    arena: ArenaSystem,
     audio: AudioSystem,
     explicitWinners?: WrestlerFighter[]
   ): void {
     if (this.ended) return;
     this.ended = true;
     this.active = false;
+    this.slowMoTimer = 0;
+    this.nearFallZoomActive = false;
 
     const winners = explicitWinners ?? this.fighters.filter((f) => f.team === winnerTeam && !f.eliminated);
     winners.forEach((w) => {
@@ -1274,21 +1293,23 @@ export class CombatEngine {
       w.animClip = 'victory';
     });
 
+    // Championship Confetti & Pyro Celebration!
+    arena.triggerVictoryConfetti();
+    if (winners[0]) arena.triggerPyro(winners[0].profile.pyroType, -RING_HALF - 0.6);
+
     void audio.playOneShot('bell_ring', 'sfx', 1.0);
     audio.playAnnouncer('announcer_winner');
     audio.playCrowdReaction('cheer');
-    if (winners[0]) {
-      void audio.playMusic(winners[0].profile.themeTrack, true, 0.85);
-    }
+    if (winners[0]) void audio.playMusic(winners[0].profile.themeTrack, true, 0.85);
 
-    const rawRating = Math.min(5.0, Math.max(2.0, 2.4 + this.bigMoves * 0.25 + this.nearFalls * 0.45 + this.reversals * 0.2));
+    const rawRating = Math.min(5.0, Math.max(2.0, 2.5 + this.bigMoves * 0.25 + this.nearFalls * 0.45 + this.reversals * 0.2));
     const matchRating = Math.round(rawRating * 2) / 2;
-
     const titleName = this.rules.championshipTitle;
+
     const quotePool = [
       `"Tonight, the Iron Crown belongs to ${winners[0]?.profile.name ?? 'the victor'}! Nobody in this locker room can stop this momentum!"`,
       `"Every drop of sweat in training led to this moment in front of the Iron Crown Universe!"`,
-      `"They gave everything they had, but when the spotlight burned brightest, I stood tall!"`,
+      `"They brought everything they had, but when the spotlight burned brightest, I stood tall with the gold!"`,
     ];
 
     this.callbacks.onMatchEnd({
@@ -1302,29 +1323,40 @@ export class CombatEngine {
       reversals: this.reversals,
       nearFalls: this.nearFalls,
       titleChanged: Boolean(titleName),
+      championshipTitle: titleName,
       newChampionName: titleName ? winners.map((w) => w.profile.name).join(' & ') : undefined,
-      ironManScores: this.rules.ironManDurationSec > 0 || (this.ironManScores[0] + this.ironManScores[1] > 0) ? { ...this.ironManScores } : undefined,
+      canCashInIronCase: Boolean(titleName && this.setup?.modeContext !== 'iron_case_cashin'),
+      ironManScores: this.rules.ironManDurationSec > 0 || this.ironManScores[0] + this.ironManScores[1] > 0 ? { ...this.ironManScores } : undefined,
       postMatchQuote: quotePool[Math.floor(Math.random() * quotePool.length)],
     });
   }
 
   private tryTagPartner(legalFighter: WrestlerFighter, audio: AudioSystem): void {
-    const partner = this.fighters.find((f) => f.team === legalFighter.team && f.id !== legalFighter.id && !f.eliminated);
-    if (!partner) return;
-    if (Math.hypot(partner.x - legalFighter.x, partner.z - legalFighter.z) > 2.6) return;
+    const partners = this.fighters.filter((f) => f.team === legalFighter.team && f.id !== legalFighter.id && !f.eliminated);
+    if (partners.length === 0) return;
+    // Pick nearest fresh partner in corner (supports both 2v2 and 3v3 Six-Person Tag!)
+    const partner = partners.sort((a, b) => b.hp - a.hp)[0];
+    if (Math.hypot(partner.x - legalFighter.x, partner.z - legalFighter.z) > 3.2) return;
 
+    const isHotTag = legalFighter.hp < 45;
     legalFighter.legal = false;
     partner.legal = true;
-    // Swap positions smoothly
+
+    // Transfer player1 control to newly legal partner on team 0 so player always controls their legal teammate!
+    if (legalFighter.control === 'player1') {
+      legalFighter.control = 'ai';
+      partner.control = 'player1';
+    }
+
     const lx = legalFighter.x;
     const lz = legalFighter.z;
     legalFighter.x = partner.x;
     legalFighter.z = partner.z;
     partner.x = lx;
     partner.z = lz;
-    partner.stamina = Math.min(100, partner.stamina + 25);
+    partner.stamina = 100;
+    if (isHotTag) partner.momentum = Math.min(100, partner.momentum + 30);
 
-    // Mixed Tag Rule: if gender changed, opposing team must also swap to matching gender
     if (this.rules.mixedGenderTag) {
       const oppLegal = this.fighters.find((f) => f.team !== legalFighter.team && f.legal && !f.eliminated);
       const oppPartner = this.fighters.find(
@@ -1343,21 +1375,32 @@ export class CombatEngine {
     }
 
     audio.playCrowdReaction('cheer');
-    this.showBanner(`TAG MADE! ${partner.profile.name.toUpperCase()} IS LEGAL!`, 1.8);
+    this.showBanner(isHotTag ? `HOT TAG! ${partner.profile.name.toUpperCase()} CHARGES IN!` : `TAG MADE! ${partner.profile.name.toUpperCase()} IS LEGAL!`, 1.9);
   }
 
   private updateCornerPartner(f: WrestlerFighter, dt: number): void {
     const sign = f.team === 0 ? -1 : 1;
+    const offset = Math.max(0, f.cornerSlotIndex - 1) * 0.85;
     const tx = sign * (RING_HALF - 0.36);
-    const tz = sign * (RING_HALF - 0.36);
+    const tz = sign * (RING_HALF - 0.36 - offset);
     f.x += (tx - f.x) * Math.min(1, dt * 4);
     f.z += (tz - f.z) * Math.min(1, dt * 4);
     f.y = RING_DECK_Y;
     f.rotY = Math.atan2(-f.x, -f.z);
-    f.hp = Math.min(f.maxHp, f.hp + 1.8 * dt);
-    f.stamina = Math.min(100, f.stamina + 12 * dt);
+    f.hp = Math.min(f.maxHp, f.hp + 2.2 * dt);
+    f.stamina = Math.min(100, f.stamina + 14 * dt);
     f.character.root.position.set(f.x, f.y, f.z);
     f.character.root.rotation.y = f.rotY;
+  }
+
+  public updateRefereeVictory(elapsed: number, anim: AnimationSystem): void {
+    if (!this.refereeChar) return;
+    const winner = this.fighters.find((f) => f.state === 'victory') ?? this.fighters[0];
+    if (winner) {
+      this.refereeChar.root.position.set(winner.x - 0.85, winner.y, winner.z);
+      this.refereeChar.root.rotation.y = Math.atan2(winner.x - this.refereeChar.root.position.x, winner.z - this.refereeChar.root.position.z);
+      anim.applyPose(this.refereeChar, 'ref_raise_hand', elapsed, 0.5, 0.2, false);
+    }
   }
 
   private updateReferee(dt: number, elapsed: number, anim: AnimationSystem): void {
@@ -1365,13 +1408,15 @@ export class CombatEngine {
     let targetX = 0;
     let targetZ = -2.35;
     let clip: AnimClipName = 'idle';
+    let speed = 2.6;
 
     if (this.pinState) {
       const pinned = this.fighters.find((f) => f.id === this.pinState!.pinnedId);
       if (pinned) {
         targetX = pinned.x - 0.9;
         targetZ = pinned.z - 0.4;
-        clip = 'ref_count';
+        speed = 6.2; // Sliding fast sprint into position!
+        clip = Math.hypot(targetX - this.refX, targetZ - this.refZ) > 0.35 ? 'ref_slide_count' : 'ref_count';
       }
     } else {
       const legals = this.fighters.filter((f) => !f.eliminated && f.legal);
@@ -1387,10 +1432,10 @@ export class CombatEngine {
     const dz = targetZ - this.refZ;
     const dist = Math.hypot(dx, dz);
     if (dist > 0.22 && clip !== 'ref_count') {
-      this.refX += (dx / dist) * Math.min(dist, 2.6 * dt);
-      this.refZ += (dz / dist) * Math.min(dist, 2.6 * dt);
+      this.refX += (dx / dist) * Math.min(dist, speed * dt);
+      this.refZ += (dz / dist) * Math.min(dist, speed * dt);
       this.refRotY = Math.atan2(dx, dz);
-      clip = 'walk';
+      if (clip === 'idle') clip = 'walk';
     } else {
       const focus = this.fighters.find((f) => !f.eliminated && f.legal);
       if (focus) this.refRotY = Math.atan2(focus.x - this.refX, focus.z - this.refZ);
@@ -1398,7 +1443,7 @@ export class CombatEngine {
 
     this.refereeChar.root.position.set(this.refX, RING_DECK_Y, this.refZ);
     this.refereeChar.root.rotation.y = this.refRotY;
-    anim.applyPose(this.refereeChar, clip, elapsed, (elapsed * 1.1) % 1, 0.22, false);
+    anim.applyPose(this.refereeChar, clip, elapsed, (elapsed * 1.1) % 1, 0.24, false);
   }
 
   private async spawnRumbleEntrant(profile: WrestlerProfile, arena: ArenaSystem, audio: AudioSystem): Promise<void> {
@@ -1449,11 +1494,13 @@ export class CombatEngine {
         beltProgress: 0,
         ringOutTimer: 0,
         dqWarnings: 0,
+        cornerSlotIndex: 0,
+        pinBreakupCooldown: 0,
       });
       arena.triggerPyro(profile.pyroType, -RING_HALF - 1.2);
       void audio.playOneShot('bell_ring', 'sfx', 0.85);
       audio.playCrowdReaction('cheer');
-      this.showBanner(`ROYAL RUMBLE ENTRANT #${idx + 1}: ${profile.name.toUpperCase()}!`, 2.6);
+      this.showBanner(`ROYAL CROWN RUMBLE ENTRANT #${idx + 1}: ${profile.name.toUpperCase()}!`, 2.6);
     } catch {
       // ignore
     }
@@ -1488,6 +1535,11 @@ export class CombatEngine {
   }
 
   public getCameraFocusCenter(): THREE.Vector3 {
+    if (this.slowMoTimer > 0) return this.slowMoFocusPos.clone();
+    if (this.pinState) {
+      const pinned = this.fighters.find((f) => f.id === this.pinState!.pinnedId);
+      if (pinned) return new THREE.Vector3(pinned.x, pinned.y + 0.55, pinned.z);
+    }
     const active = this.fighters.filter((f) => !f.eliminated && f.legal);
     if (active.length === 0) return new THREE.Vector3(0, RING_DECK_Y + 1.0, 0);
     const sum = new THREE.Vector3();
@@ -1522,11 +1574,11 @@ export class CombatEngine {
       else if (p1.climbingCage) contextHint = 'CLIMB UP TO ESCAPE STEEL CAGE';
       else if (p1.onTopRope) contextHint = 'STRIKE TO HIT TOP-ROPE DIVING MOVE!';
       else if (this.physics.findNearestWeapon(p1, 1.45, 'ladder')?.setupStanding) contextHint = 'CLIMB LADDER (ACT)';
-      else if (this.physics.findNearestWeapon(p1, 1.5)) contextHint = 'PICK UP WEAPON (ACT)';
+      else if (this.physics.findNearestWeapon(p1, 1.65)) contextHint = 'PICK UP WEAPON (ACT)';
       else if (this.rules.cageEscape && this.physics.isNearRingEdge(p1)) contextHint = 'CLIMB STEEL CAGE (ACT)';
       else if (this.physics.isNearCorner(p1).near) contextHint = 'CLIMB TOP ROPE (ACT)';
       else if (this.physics.isNearRingEdge(p1)) contextHint = p1.inRing ? 'EXIT RING (ACT)' : 'ENTER RING (ACT)';
-      else if (this.rules.tagTeamRules) contextHint = 'MOVE TO CORNER + TAG (SWITCH)';
+      else if (this.rules.tagTeamRules) contextHint = 'MOVE TO CORNER + TAG (TAG/TGT) OR DOUBLE-TEAM FINISHER';
     }
 
     const pin = this.pinState
@@ -1561,18 +1613,17 @@ export class CombatEngine {
       : null;
 
     const lms = this.lmsState
-      ? {
-          active: true,
-          victimName: this.fighters.find((f) => f.id === this.lmsState!.victimId)?.profile.name ?? '',
-          count: this.lmsState.count,
-        }
+      ? { active: true, victimName: this.fighters.find((f) => f.id === this.lmsState!.victimId)?.profile.name ?? '', count: this.lmsState.count }
       : null;
 
     return {
       matchName: this.matchName,
+      eventTitle: this.setup?.eventTitle || '',
       elapsedSec: this.elapsedSec,
       ironManRemainingSec: this.rules.ironManDurationSec > 0 ? Math.max(0, this.rules.ironManDurationSec - this.elapsedSec) : 0,
       ironManScores: { ...this.ironManScores },
+      slowMoReplayActive: this.slowMoTimer > 0,
+      nearFallZoomActive: this.nearFallZoomActive,
       fighters: this.fighters.map((f) => ({
         id: f.id,
         name: f.profile.name,
@@ -1600,10 +1651,7 @@ export class CombatEngine {
       bannerText: this.bannerText,
       crowdExcitement: this.crowdExcitement,
       rumbleRemaining: this.rumbleQueue.length,
-      trainingStepText:
-        this.setup?.modeContext === 'training'
-          ? this.trainingGoals[this.trainingGoalIndex] ?? 'TRAINING COMPLETE!'
-          : '',
+      trainingStepText: this.setup?.modeContext === 'training' ? this.trainingGoals[this.trainingGoalIndex] ?? 'TRAINING COMPLETE!' : '',
     };
   }
 }

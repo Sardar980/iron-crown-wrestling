@@ -1,6 +1,6 @@
 import type { AudioSettings } from '../types/game';
 
-export type AudioChannel = keyof AudioSettings;
+export type AudioChannel = Exclude<keyof AudioSettings, 'announcerVoice'>;
 
 export class AudioSystem {
   private ctx: AudioContext | null = null;
@@ -24,6 +24,7 @@ export class AudioSystem {
     announcer: 0.90,
     sfx: 0.92,
     menu: 0.75,
+    announcerVoice: 'female_synth',
   };
   private unlocked = false;
   private muted = false;

@@ -1,6 +1,6 @@
 {
   "name": "iron-crown-wrestling",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "IRON CROWN: WRESTLING REVOLUTION — Premium 3D Professional Wrestling Game for Android 12-16 by Sardar Mobeen (Mobeen Digital Solutions)",
@@ -14,6 +14,8 @@
     "test:mp": "node tests/mp/test_multiplayer.mjs",
     "server": "node server/src/index.mjs",
     "assets:build": "python3 tools/generate_assets.py",
+    "brand:build": "python3 tools/generate_brand_and_posters.py",
+    "packs:build": "python3 tools/build_asset_packs.py",
     "audio:build": "python3 tools/generate_audio.py",
     "android:sync": "npm run build && npx cap sync android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug assembleRelease",

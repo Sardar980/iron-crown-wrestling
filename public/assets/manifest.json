@@ -1,186 +1,739 @@
 {
+  "version": "1.1.0",
   "models": [
     {
       "id": "vektor-kron",
+      "name": "Vektor Kron",
       "file": "assets/models/vektor-kron.glb",
-      "bytes": 1251836,
+      "bytes": 2020156,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "marcus-vance",
+      "name": "Marcus Vance",
       "file": "assets/models/marcus-vance.glb",
-      "bytes": 1226648,
+      "bytes": 1993836,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "darius-cole",
+      "name": "Darius Cole",
       "file": "assets/models/darius-cole.glb",
-      "bytes": 1238912,
+      "bytes": 2008440,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "bram-lindqvist",
+      "name": "Bram Lindqvist",
       "file": "assets/models/bram-lindqvist.glb",
-      "bytes": 1261328,
+      "bytes": 2032252,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "julian-mercer",
+      "name": "Julian Mercer",
       "file": "assets/models/julian-mercer.glb",
-      "bytes": 1250368,
+      "bytes": 2018920,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "kenji-takahashi",
+      "name": "Kenji Takahashi",
       "file": "assets/models/kenji-takahashi.glb",
-      "bytes": 1248608,
+      "bytes": 2016676,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "rafael-delgado",
+      "name": "Rafael Delgado",
       "file": "assets/models/rafael-delgado.glb",
-      "bytes": 1257036,
+      "bytes": 2023680,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "zane-morales",
+      "name": "Zane Morales",
       "file": "assets/models/zane-morales.glb",
-      "bytes": 1251316,
+      "bytes": 2019964,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "devon-carter",
+      "name": "Devon Carter",
       "file": "assets/models/devon-carter.glb",
-      "bytes": 1238484,
+      "bytes": 2008316,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "tariq-al-mansoor",
+      "name": "Tariq Al-Mansoor",
       "file": "assets/models/tariq-al-mansoor.glb",
-      "bytes": 1248208,
+      "bytes": 2016636,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "jax-holloway",
+      "name": "Jax Holloway",
       "file": "assets/models/jax-holloway.glb",
-      "bytes": 1256480,
+      "bytes": 2023684,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "rico-vega",
+      "name": "Rico Vega",
       "file": "assets/models/rico-vega.glb",
-      "bytes": 1254088,
+      "bytes": 2022040,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "callum-macleod",
+      "name": "Callum MacLeod",
       "file": "assets/models/callum-macleod.glb",
-      "bytes": 1264348,
+      "bytes": 2031916,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "owen-macleod",
+      "name": "Owen MacLeod",
       "file": "assets/models/owen-macleod.glb",
-      "bytes": 1251072,
+      "bytes": 2017400,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "valeria-sterling",
+      "name": "Valeria Sterling",
       "file": "assets/models/valeria-sterling.glb",
-      "bytes": 1263264,
+      "bytes": 2031340,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "nadia-volkov",
+      "name": "Nadia Volkov",
       "file": "assets/models/nadia-volkov.glb",
-      "bytes": 1257992,
+      "bytes": 2024788,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "sora-hayashi",
+      "name": "Sora Hayashi",
       "file": "assets/models/sora-hayashi.glb",
-      "bytes": 1265792,
+      "bytes": 2032448,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "camila-reyes",
+      "name": "Camila Reyes",
       "file": "assets/models/camila-reyes.glb",
-      "bytes": 1259948,
+      "bytes": 2027584,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "brianna-brooks",
+      "name": "Brianna Brooks",
       "file": "assets/models/brianna-brooks.glb",
-      "bytes": 1246132,
+      "bytes": 2015452,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "tessa-brooks",
+      "name": "Tessa Brooks",
       "file": "assets/models/tessa-brooks.glb",
-      "bytes": 1247988,
+      "bytes": 2017132,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "amara-okafor",
+      "name": "Amara Okafor",
       "file": "assets/models/amara-okafor.glb",
-      "bytes": 1232004,
+      "bytes": 2001560,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "elena-novak",
+      "name": "Elena Novak",
       "file": "assets/models/elena-novak.glb",
-      "bytes": 1262660,
+      "bytes": 2030192,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "2048x2048 PNG Albedo + 1024x1024 Normal"
     },
     {
       "id": "ref-callahan",
+      "name": "Mike Callahan",
       "file": "assets/models/ref-callahan.glb",
-      "bytes": 1257420,
+      "bytes": 2022988,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "1024x1024"
     },
     {
       "id": "announcer-claire",
+      "name": "Claire Sinclair",
       "file": "assets/models/announcer-claire.glb",
-      "bytes": 1214468,
+      "bytes": 1978872,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "1024x1024"
     },
     {
       "id": "performer-stage-f",
+      "name": "Stage Performer",
       "file": "assets/models/performer-stage-f.glb",
-      "bytes": 1264992,
+      "bytes": 2031984,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "1024x1024"
     },
     {
       "id": "manager-suit",
+      "name": "Victor Hale",
       "file": "assets/models/manager-suit.glb",
-      "bytes": 1215636,
+      "bytes": 1981136,
+      "vertices": 14877,
       "triangles": 27428,
-      "bones": 23
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "1024x1024"
+    },
+    {
+      "id": "performer-stage-m",
+      "name": "Stage Performer M",
+      "file": "assets/models/performer-stage-m.glb",
+      "bytes": 2010500,
+      "vertices": 14877,
+      "triangles": 27428,
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "1024x1024"
+    },
+    {
+      "id": "security-guard",
+      "name": "Arena Security",
+      "file": "assets/models/security-guard.glb",
+      "bytes": 1977336,
+      "vertices": 14877,
+      "triangles": 27428,
+      "bones": 29,
+      "morphTargets": 4,
+      "baseTexture": "1024x1024 Albedo + 512x512 Normal + 512x512 MR",
+      "hdPackTexture": "1024x1024"
+    }
+  ],
+  "skins": [
+    {
+      "wrestlerId": "vektor-kron",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/vektor-kron_ppv_grand_crown.jpg",
+      "bytes": 32358
+    },
+    {
+      "wrestlerId": "vektor-kron",
+      "variant": "street_hardcore",
+      "file": "assets/skins/vektor-kron_street_hardcore.jpg",
+      "bytes": 30601
+    },
+    {
+      "wrestlerId": "vektor-kron",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/vektor-kron_entrance_jacket.jpg",
+      "bytes": 31114
+    },
+    {
+      "wrestlerId": "marcus-vance",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/marcus-vance_ppv_grand_crown.jpg",
+      "bytes": 25635
+    },
+    {
+      "wrestlerId": "marcus-vance",
+      "variant": "street_hardcore",
+      "file": "assets/skins/marcus-vance_street_hardcore.jpg",
+      "bytes": 22772
+    },
+    {
+      "wrestlerId": "marcus-vance",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/marcus-vance_entrance_jacket.jpg",
+      "bytes": 24099
+    },
+    {
+      "wrestlerId": "darius-cole",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/darius-cole_ppv_grand_crown.jpg",
+      "bytes": 27430
+    },
+    {
+      "wrestlerId": "darius-cole",
+      "variant": "street_hardcore",
+      "file": "assets/skins/darius-cole_street_hardcore.jpg",
+      "bytes": 22378
+    },
+    {
+      "wrestlerId": "darius-cole",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/darius-cole_entrance_jacket.jpg",
+      "bytes": 26222
+    },
+    {
+      "wrestlerId": "bram-lindqvist",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/bram-lindqvist_ppv_grand_crown.jpg",
+      "bytes": 34776
+    },
+    {
+      "wrestlerId": "bram-lindqvist",
+      "variant": "street_hardcore",
+      "file": "assets/skins/bram-lindqvist_street_hardcore.jpg",
+      "bytes": 32564
+    },
+    {
+      "wrestlerId": "bram-lindqvist",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/bram-lindqvist_entrance_jacket.jpg",
+      "bytes": 34227
+    },
+    {
+      "wrestlerId": "julian-mercer",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/julian-mercer_ppv_grand_crown.jpg",
+      "bytes": 30024
+    },
+    {
+      "wrestlerId": "julian-mercer",
+      "variant": "street_hardcore",
+      "file": "assets/skins/julian-mercer_street_hardcore.jpg",
+      "bytes": 27808
+    },
+    {
+      "wrestlerId": "julian-mercer",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/julian-mercer_entrance_jacket.jpg",
+      "bytes": 30183
+    },
+    {
+      "wrestlerId": "kenji-takahashi",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/kenji-takahashi_ppv_grand_crown.jpg",
+      "bytes": 30754
+    },
+    {
+      "wrestlerId": "kenji-takahashi",
+      "variant": "street_hardcore",
+      "file": "assets/skins/kenji-takahashi_street_hardcore.jpg",
+      "bytes": 28088
+    },
+    {
+      "wrestlerId": "kenji-takahashi",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/kenji-takahashi_entrance_jacket.jpg",
+      "bytes": 29711
+    },
+    {
+      "wrestlerId": "rafael-delgado",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/rafael-delgado_ppv_grand_crown.jpg",
+      "bytes": 32152
+    },
+    {
+      "wrestlerId": "rafael-delgado",
+      "variant": "street_hardcore",
+      "file": "assets/skins/rafael-delgado_street_hardcore.jpg",
+      "bytes": 29185
+    },
+    {
+      "wrestlerId": "rafael-delgado",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/rafael-delgado_entrance_jacket.jpg",
+      "bytes": 32462
+    },
+    {
+      "wrestlerId": "zane-morales",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/zane-morales_ppv_grand_crown.jpg",
+      "bytes": 31295
+    },
+    {
+      "wrestlerId": "zane-morales",
+      "variant": "street_hardcore",
+      "file": "assets/skins/zane-morales_street_hardcore.jpg",
+      "bytes": 27685
+    },
+    {
+      "wrestlerId": "zane-morales",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/zane-morales_entrance_jacket.jpg",
+      "bytes": 31497
+    },
+    {
+      "wrestlerId": "devon-carter",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/devon-carter_ppv_grand_crown.jpg",
+      "bytes": 25593
+    },
+    {
+      "wrestlerId": "devon-carter",
+      "variant": "street_hardcore",
+      "file": "assets/skins/devon-carter_street_hardcore.jpg",
+      "bytes": 22721
+    },
+    {
+      "wrestlerId": "devon-carter",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/devon-carter_entrance_jacket.jpg",
+      "bytes": 28361
+    },
+    {
+      "wrestlerId": "tariq-al-mansoor",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/tariq-al-mansoor_ppv_grand_crown.jpg",
+      "bytes": 29866
+    },
+    {
+      "wrestlerId": "tariq-al-mansoor",
+      "variant": "street_hardcore",
+      "file": "assets/skins/tariq-al-mansoor_street_hardcore.jpg",
+      "bytes": 27203
+    },
+    {
+      "wrestlerId": "tariq-al-mansoor",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/tariq-al-mansoor_entrance_jacket.jpg",
+      "bytes": 31982
+    },
+    {
+      "wrestlerId": "jax-holloway",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/jax-holloway_ppv_grand_crown.jpg",
+      "bytes": 32212
+    },
+    {
+      "wrestlerId": "jax-holloway",
+      "variant": "street_hardcore",
+      "file": "assets/skins/jax-holloway_street_hardcore.jpg",
+      "bytes": 30478
+    },
+    {
+      "wrestlerId": "jax-holloway",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/jax-holloway_entrance_jacket.jpg",
+      "bytes": 32361
+    },
+    {
+      "wrestlerId": "rico-vega",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/rico-vega_ppv_grand_crown.jpg",
+      "bytes": 31491
+    },
+    {
+      "wrestlerId": "rico-vega",
+      "variant": "street_hardcore",
+      "file": "assets/skins/rico-vega_street_hardcore.jpg",
+      "bytes": 28894
+    },
+    {
+      "wrestlerId": "rico-vega",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/rico-vega_entrance_jacket.jpg",
+      "bytes": 31209
+    },
+    {
+      "wrestlerId": "callum-macleod",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/callum-macleod_ppv_grand_crown.jpg",
+      "bytes": 35319
+    },
+    {
+      "wrestlerId": "callum-macleod",
+      "variant": "street_hardcore",
+      "file": "assets/skins/callum-macleod_street_hardcore.jpg",
+      "bytes": 32124
+    },
+    {
+      "wrestlerId": "callum-macleod",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/callum-macleod_entrance_jacket.jpg",
+      "bytes": 31822
+    },
+    {
+      "wrestlerId": "owen-macleod",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/owen-macleod_ppv_grand_crown.jpg",
+      "bytes": 35848
+    },
+    {
+      "wrestlerId": "owen-macleod",
+      "variant": "street_hardcore",
+      "file": "assets/skins/owen-macleod_street_hardcore.jpg",
+      "bytes": 30267
+    },
+    {
+      "wrestlerId": "owen-macleod",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/owen-macleod_entrance_jacket.jpg",
+      "bytes": 29456
+    },
+    {
+      "wrestlerId": "valeria-sterling",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/valeria-sterling_ppv_grand_crown.jpg",
+      "bytes": 34631
+    },
+    {
+      "wrestlerId": "valeria-sterling",
+      "variant": "street_hardcore",
+      "file": "assets/skins/valeria-sterling_street_hardcore.jpg",
+      "bytes": 29128
+    },
+    {
+      "wrestlerId": "valeria-sterling",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/valeria-sterling_entrance_jacket.jpg",
+      "bytes": 34233
+    },
+    {
+      "wrestlerId": "nadia-volkov",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/nadia-volkov_ppv_grand_crown.jpg",
+      "bytes": 36668
+    },
+    {
+      "wrestlerId": "nadia-volkov",
+      "variant": "street_hardcore",
+      "file": "assets/skins/nadia-volkov_street_hardcore.jpg",
+      "bytes": 29682
+    },
+    {
+      "wrestlerId": "nadia-volkov",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/nadia-volkov_entrance_jacket.jpg",
+      "bytes": 28997
+    },
+    {
+      "wrestlerId": "sora-hayashi",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/sora-hayashi_ppv_grand_crown.jpg",
+      "bytes": 34481
+    },
+    {
+      "wrestlerId": "sora-hayashi",
+      "variant": "street_hardcore",
+      "file": "assets/skins/sora-hayashi_street_hardcore.jpg",
+      "bytes": 28370
+    },
+    {
+      "wrestlerId": "sora-hayashi",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/sora-hayashi_entrance_jacket.jpg",
+      "bytes": 34240
+    },
+    {
+      "wrestlerId": "camila-reyes",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/camila-reyes_ppv_grand_crown.jpg",
+      "bytes": 33160
+    },
+    {
+      "wrestlerId": "camila-reyes",
+      "variant": "street_hardcore",
+      "file": "assets/skins/camila-reyes_street_hardcore.jpg",
+      "bytes": 27416
+    },
+    {
+      "wrestlerId": "camila-reyes",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/camila-reyes_entrance_jacket.jpg",
+      "bytes": 33340
+    },
+    {
+      "wrestlerId": "brianna-brooks",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/brianna-brooks_ppv_grand_crown.jpg",
+      "bytes": 29453
+    },
+    {
+      "wrestlerId": "brianna-brooks",
+      "variant": "street_hardcore",
+      "file": "assets/skins/brianna-brooks_street_hardcore.jpg",
+      "bytes": 23541
+    },
+    {
+      "wrestlerId": "brianna-brooks",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/brianna-brooks_entrance_jacket.jpg",
+      "bytes": 29715
+    },
+    {
+      "wrestlerId": "tessa-brooks",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/tessa-brooks_ppv_grand_crown.jpg",
+      "bytes": 29794
+    },
+    {
+      "wrestlerId": "tessa-brooks",
+      "variant": "street_hardcore",
+      "file": "assets/skins/tessa-brooks_street_hardcore.jpg",
+      "bytes": 23876
+    },
+    {
+      "wrestlerId": "tessa-brooks",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/tessa-brooks_entrance_jacket.jpg",
+      "bytes": 30350
+    },
+    {
+      "wrestlerId": "amara-okafor",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/amara-okafor_ppv_grand_crown.jpg",
+      "bytes": 28797
+    },
+    {
+      "wrestlerId": "amara-okafor",
+      "variant": "street_hardcore",
+      "file": "assets/skins/amara-okafor_street_hardcore.jpg",
+      "bytes": 21335
+    },
+    {
+      "wrestlerId": "amara-okafor",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/amara-okafor_entrance_jacket.jpg",
+      "bytes": 22838
+    },
+    {
+      "wrestlerId": "elena-novak",
+      "variant": "ppv_grand_crown",
+      "file": "assets/skins/elena-novak_ppv_grand_crown.jpg",
+      "bytes": 36038
+    },
+    {
+      "wrestlerId": "elena-novak",
+      "variant": "street_hardcore",
+      "file": "assets/skins/elena-novak_street_hardcore.jpg",
+      "bytes": 29438
+    },
+    {
+      "wrestlerId": "elena-novak",
+      "variant": "entrance_jacket",
+      "file": "assets/skins/elena-novak_entrance_jacket.jpg",
+      "bytes": 33113
     }
   ],
   "textures": [
@@ -196,6 +749,5 @@
       "file": "assets/textures/ringside_mat.jpg",
       "bytes": 44383
     }
-  ],
-  "hd_pack": []
+  ]
 }

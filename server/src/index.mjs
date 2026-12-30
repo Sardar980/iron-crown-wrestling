@@ -47,6 +47,7 @@ function serializeRoom(room) {
       peerId: p.peerId,
       name: p.name,
       wrestlerId: p.wrestlerId,
+      outfit: p.outfit || 'default',
       team: p.team,
       ready: p.ready,
       connected: p.connected,
@@ -59,17 +60,33 @@ function broadcastRoom(room, payload, excludePeerId = null) {
   for (const p of room.players.values()) {
     if (p.peerId === excludePeerId) continue;
     const sock = clients.get(p.peerId)?.ws;
-    if (sock && sock.readyState === 1) {
-      sock.send(msg);
-    }
+    if (sock && sock.readyState === 1) sock.send(msg);
   }
 }
 
 export function createMultiplayerServer(port = PORT) {
   const server = http.createServer((req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
     if (req.url === '/health') {
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ status: 'ok', game: 'IRON CROWN: WRESTLING REVOLUTION', rooms: rooms.size, clients: clients.size }));
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          status: 'ok',
+          game: 'IRON CROWN: WRESTLING REVOLUTION',
+          version: '1.1.0',
+          maxPlayersPerRoom: 6,
+          supportedTeamModes: ['1v1', '2v2', '3v3', 'mixed_tag', 'triple_threat', 'fatal_four_way'],
+          rooms: rooms.size,
+          clients: clients.size,
+        })
+      );
       return;
     }
     res.writeHead(404);
@@ -91,18 +108,16 @@ export function createMultiplayerServer(port = PORT) {
       msgCount: 0,
     };
     clients.set(peerId, clientState);
-
-    ws.send(JSON.stringify({ type: 'welcome', peerId, reconnectToken }));
+    ws.send(JSON.stringify({ type: 'welcome', peerId, reconnectToken, version: '1.1.0' }));
 
     ws.on('message', (buf) => {
-      // Anti-cheat rate limiting (max 70 packets/sec)
       const now = Date.now();
       if (now - clientState.msgWindowStart > 1000) {
         clientState.msgWindowStart = now;
         clientState.msgCount = 0;
       }
       clientState.msgCount++;
-      if (clientState.msgCount > 70) {
+      if (clientState.msgCount > 75) {
         ws.send(JSON.stringify({ type: 'error', reason: 'rate_limit_exceeded' }));
         return;
       }
@@ -117,16 +132,18 @@ export function createMultiplayerServer(port = PORT) {
       switch (msg.type) {
         case 'create_room': {
           const code = genCode();
+          const matchType = typeof msg.matchType === 'string' ? msg.matchType : 'tag_team_2v2';
+          const defaultMax = matchType === 'six_person' ? 6 : matchType === 'tag_team_2v2' || matchType === 'mixed_tag' || matchType === 'fatal_four_way' ? 4 : matchType === 'triple_threat' ? 3 : 6;
+          const maxPlayers = Math.max(2, Math.min(6, Number(msg.maxPlayers || defaultMax)));
           const room = {
             code,
             mode: msg.mode === 'lan' ? 'lan' : 'online',
-            matchType: typeof msg.matchType === 'string' ? msg.matchType : 'one_on_one',
-            arenaId: typeof msg.arenaId === 'string' ? msg.arenaId : 'iron_crown_grand',
+            matchType,
+            arenaId: typeof msg.arenaId === 'string' ? msg.arenaId : 'iron_pulse_weekly',
             hostPeerId: peerId,
-            maxPlayers: Math.max(2, Math.min(4, Number(msg.maxPlayers || 4))),
+            maxPlayers,
             started: false,
             players: new Map(),
-            lastSnapshotHash: '',
             lastStateValidation: new Map(),
           };
           clientState.name = String(msg.playerName || 'Player 1').slice(0, 24);
@@ -136,6 +153,7 @@ export function createMultiplayerServer(port = PORT) {
             reconnectToken,
             name: clientState.name,
             wrestlerId: String(msg.wrestlerId || 'vektor-kron'),
+            outfit: String(msg.outfit || 'default'),
             team: 0,
             ready: false,
             connected: true,
@@ -162,12 +180,18 @@ export function createMultiplayerServer(port = PORT) {
           }
           clientState.name = String(msg.playerName || `Player ${room.players.size + 1}`).slice(0, 24);
           clientState.roomCode = code;
+          // Auto-balance team 0 vs team 1 for 2v2 and 3v3 rooms
+          const t0Count = Array.from(room.players.values()).filter((p) => p.team === 0).length;
+          const t1Count = Array.from(room.players.values()).filter((p) => p.team === 1).length;
+          const autoTeam = typeof msg.team === 'number' ? msg.team % 2 : t0Count <= t1Count ? 0 : 1;
+
           room.players.set(peerId, {
             peerId,
             reconnectToken,
             name: clientState.name,
             wrestlerId: String(msg.wrestlerId || 'marcus-vance'),
-            team: room.players.size % 2,
+            outfit: String(msg.outfit || 'default'),
+            team: autoTeam,
             ready: false,
             connected: true,
           });
@@ -216,7 +240,7 @@ export function createMultiplayerServer(port = PORT) {
                 code,
                 mode: 'online',
                 matchType: 'one_on_one',
-                arenaId: 'iron_crown_grand',
+                arenaId: 'iron_pulse_weekly',
                 hostPeerId: waiting.peerId,
                 maxPlayers: 2,
                 started: false,
@@ -231,6 +255,7 @@ export function createMultiplayerServer(port = PORT) {
                 reconnectToken: waitClient.reconnectToken,
                 name: waitClient.name,
                 wrestlerId: waiting.wrestlerId,
+                outfit: 'default',
                 team: 0,
                 ready: true,
                 connected: true,
@@ -240,6 +265,7 @@ export function createMultiplayerServer(port = PORT) {
                 reconnectToken,
                 name: clientState.name,
                 wrestlerId,
+                outfit: 'default',
                 team: 1,
                 ready: true,
                 connected: true,
@@ -260,8 +286,9 @@ export function createMultiplayerServer(port = PORT) {
           const p = room.players.get(clientState.peerId);
           if (!p) return;
           if (typeof msg.wrestlerId === 'string') p.wrestlerId = msg.wrestlerId;
+          if (typeof msg.outfit === 'string') p.outfit = msg.outfit;
           if (typeof msg.ready === 'boolean') p.ready = msg.ready;
-          if (typeof msg.team === 'number') p.team = msg.team % 2;
+          if (typeof msg.team === 'number') p.team = Math.abs(Math.floor(msg.team)) % 2;
           if (clientState.peerId === room.hostPeerId) {
             if (typeof msg.matchType === 'string') room.matchType = msg.matchType;
             if (typeof msg.arenaId === 'string') room.arenaId = msg.arenaId;
@@ -292,15 +319,26 @@ export function createMultiplayerServer(port = PORT) {
           break;
         }
 
+        case 'tag_event': {
+          const room = rooms.get(clientState.roomCode);
+          if (!room || !room.started) return;
+          broadcastRoom(room, {
+            type: 'tag_event',
+            team: Number(msg.team || 0) % 2,
+            outgoingId: String(msg.outgoingId || ''),
+            incomingId: String(msg.incomingId || ''),
+            hotTag: Boolean(msg.hotTag),
+          });
+          break;
+        }
+
         case 'state_sync': {
-          // Server-authoritative anti-cheat bounds validation on host combat snapshots
           const room = rooms.get(clientState.roomCode);
           if (!room || !room.started || room.hostPeerId !== clientState.peerId) return;
           const fighters = Array.isArray(msg.fighters) ? msg.fighters : [];
           const validated = fighters.map((f) => {
             const hp = Math.max(0, Math.min(200, Number(f.hp ?? 100)));
             const prevHp = room.lastStateValidation.get(f.id);
-            // Anti-cheat: reject instantaneous unauthorized full-heal spikes
             const safeHp = prevHp !== undefined && hp > prevHp + 45 ? prevHp : hp;
             room.lastStateValidation.set(f.id, safeHp);
             return {
@@ -310,6 +348,7 @@ export function createMultiplayerServer(port = PORT) {
               z: Math.max(-24, Math.min(12, Number(f.z ?? 0))),
               rotY: Number(f.rotY ?? 0),
               hp: safeHp,
+              legal: Boolean(f.legal ?? true),
               stamina: Math.max(0, Math.min(100, Number(f.stamina ?? 100))),
               momentum: Math.max(0, Math.min(100, Number(f.momentum ?? 0))),
               state: String(f.state ?? 'idle'),
@@ -340,9 +379,7 @@ export function createMultiplayerServer(port = PORT) {
             room.players.delete(clientState.peerId);
             if (room.players.size === 0) rooms.delete(room.code);
             else {
-              if (room.hostPeerId === clientState.peerId) {
-                room.hostPeerId = Array.from(room.players.keys())[0];
-              }
+              if (room.hostPeerId === clientState.peerId) room.hostPeerId = Array.from(room.players.keys())[0];
               broadcastRoom(room, { type: 'room_update', room: serializeRoom(room) });
             }
           } else {
@@ -359,12 +396,9 @@ export function createMultiplayerServer(port = PORT) {
     clientState.roomCode = null;
     if (!room) return;
     room.players.delete(clientState.peerId);
-    if (room.players.size === 0) {
-      rooms.delete(room.code);
-    } else {
-      if (room.hostPeerId === clientState.peerId) {
-        room.hostPeerId = Array.from(room.players.keys())[0];
-      }
+    if (room.players.size === 0) rooms.delete(room.code);
+    else {
+      if (room.hostPeerId === clientState.peerId) room.hostPeerId = Array.from(room.players.keys())[0];
       broadcastRoom(room, { type: 'room_update', room: serializeRoom(room) });
     }
   }
@@ -379,6 +413,6 @@ export function createMultiplayerServer(port = PORT) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   createMultiplayerServer(PORT).then(({ port }) => {
-    console.log(`[IRON CROWN MP SERVER] Listening on ws://0.0.0.0:${port}`);
+    console.log(`[IRON CROWN v1.1.0 MP SERVER] Listening on ws://0.0.0.0:${port} (2-6 players, 2v2/3v3 ready)`);
   });
 }

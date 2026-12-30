@@ -1,94 +1,58 @@
-# IRON CROWN: WRESTLING REVOLUTION
+# IRON CROWN: WRESTLING REVOLUTION (v1.1.0)
 ### CREATED BY SARDAR MOBEEN • MOBEEN DIGITAL SOLUTIONS
 
-A premium, realistic 3D professional wrestling game built for **Android 12–16** (`minSdk 31`, `targetSdk 36`, `compileSdk 36`) with anatomically sculpted 23-bone rigged male and female human wrestlers, cinematic arena entrances, deep wrestling combat, interactive ringside weapons, 21 playable match types, career & story progression, and real-time offline/LAN/online multiplayer.
+A full-scale, modular 3D professional wrestling game for **Android 12–16** (`minSdkVersion 31`, `targetSdkVersion 36`, `sensorLandscape`), built with **TypeScript, Three.js (WebGL2 PBR), Capacitor 7, and an authoritative Node.js WebSocket multiplayer server**.
 
 ---
 
-## Core Highlights
-
-- **Photorealistic Rigged Human Roster (22 Original Wrestlers + 4 Show Officials)**: Built from CC0 1.0 MakeHuman/MPFB2 anatomical human topology (~27,428 triangles per character, 23-bone skeletal rig, 1024×1024 PBR skin/attire albedo + roughness/metallic maps, realistic hair, facial features, beards/makeup, tattoos, and wrestling attire — zero cartoon or toy-like characters, zero unauthorized WWE IP).
-- **Complete Women's Wrestling Division**: 8 original female superstars, 2 female tag teams (*Crown Queens* & *Shadow Valkyries*), Women's World & Women's Tag Championships, Women's Revolution Gala Arena, and Women's Championship Journey.
-- **6 Distinct Cinematic Entrance Styles**: Champion, Intimidating Heavyweight, High-Energy, Technical Master, Female Superstar, and Tag-Team Synchronized entrances with animated LED Titantron, spotlights, pyro particle bursts, entrance music, ring announcer introductions, optional stage performers, and Skip Entrance.
-- **Complete Wrestling Combat System**: Strikes (punches, elbows, kicks, knees, clotheslines, dropkicks), directional & weight-aware grapples (body slam, vertical/German suplex, powerbomb, chokeslam, spinebuster, DDT variations, neckbreaker), Irish whip, rope rebound, corner & top-rope diving attacks, springboard strikes, submission tug-of-war, pinfall & kickout meter, reversal windows, stamina, momentum, signatures, and unique finishers.
-- **Interactive Ringside & Weapons**: Steel chairs, breakable wooden tables, climbable steel ladders, ringside barricades, steel ring steps, breakable announce table, tensioned flexing ropes, turnbuckles, Steel Cage, and enclosed Iron Hell Cell.
-- **21 Playable Match Types**: 8 Standard Matches + 13 Special Matches, each with dedicated rules, win conditions, and arena configurations.
-- **Career, Story & Creation Modes**: Career Mode (attribute training gym, rivalries, reputation, fans, title shots), Championship Journey, Women's Championship Journey, Tag Team Career, 8-Wrestler Sovereign of the Ring Tournament, Training Academy, Practice Mode, Wrestler Creation Studio (CAW), Title History, Achievements, and 3 Manual Save Slots + Autosave.
-- **Offline, LAN & Online Multiplayer**: Local 2-Player mode + real Node.js WebSocket authoritative multiplayer server (`server/src/index.mjs`) with Wi-Fi/LAN rooms, 6-char private invite codes, Quick Matchmaking, ready sync, reconnection tokens, and anti-cheat validation.
-
----
-
-## Project Structure
-
-```
-/home/antigravity/iron-crown-wrestling/
-├── src/
-│   ├── main.ts                     # App entry, Capacitor Android landscape & lifecycle setup
-│   ├── types/game.ts               # Core TypeScript domain models
-│   ├── data/
-│   │   ├── rosterData.json         # 22 original wrestlers + 4 show officials
-│   │   ├── moves.ts                # Complete wrestling move catalog & timings
-│   │   └── matchTypes.ts           # All 21 match types, 6 arenas, 5 championships
-│   ├── engine/
-│   │   ├── GameEngine.ts           # WebGL2 PBR orchestrator & broadcast camera
-│   │   ├── CharacterSystem.ts      # GLB loader, skeleton cloning, belts, PBR sweat/damage
-│   │   ├── AnimationSystem.ts      # 23-bone procedural skeletal animation blender
-│   │   ├── ArenaSystem.ts          # 3D ring, ropes, Titantron, pyro, cages, animated crowd
-│   │   ├── EntranceSystem.ts       # 6 cinematic entrance styles & camera choreography
-│   │   ├── CombatEngine.ts         # Full wrestling rules, combat, pinfall, submission, LMS
-│   │   ├── PhysicsCollision.ts     # Ring, apron, barricades, ropes, weapons, tables, ladders
-│   │   ├── AISystem.ts             # Style-driven AI across 4 difficulty tiers
-│   │   ├── AudioSystem.ts          # Spatial WebAudio with 6 independent volume channels
-│   │   ├── CareerSystem.ts         # Career, Journeys, Tournaments, CAW, Title History
-│   │   ├── SaveSystem.ts           # Autosave, 3 manual slots, JSON export/import
-│   │   ├── TouchControls.ts        # Virtual joystick, draggable HUD editor, gamepad/2P
-│   │   └── MultiplayerClient.ts    # LAN/Online WebSocket client
-│   ├── ui/UIManager.ts             # Complete broadcast UI, menus & in-match HUD
-│   └── styles/main.css             # Responsive landscape styling
-├── server/src/index.mjs            # Authoritative Node.js WebSocket multiplayer server
-├── tools/
-│   ├── generate_assets.py          # CC0 MakeHuman anatomical GLB & PBR texture pipeline
-│   └── generate_audio.py           # Original entrance themes, SFX, crowd & voice generator
-├── public/assets/                  # Built 26 GLBs, arena textures & 49 MP3 audio tracks
-├── android/                        # Capacitor 7 native Android 12-16 Gradle project
-└── tests/                          # Vitest unit tests, live MP tests & Playwright E2E
-```
+## What's New in v1.1.0
+- **Clean Modular Architecture:** Separated into `src/engine/`, `src/combat/`, `src/characters/`, `src/arenas/`, `src/presentation/`, `src/multiplayer/`, `src/packs/`, `server/`, `asset-packs/`, and `android/`.
+- **28 Upgraded Realistic 3D Human Models:** 22 original male & female wrestlers + 6 show officials (`14,877` vertices / `27,428` triangles each, **29 bones** including hand/finger grip bones, **4 real glTF 2.0 facial morph targets** — `roar_angry`, `pain_sell`, `blink`, `victory_smile` — socket-aligned iris/sclera/cornea specular highlights, unique 3D sculpted face morphs, tangent-space normal maps, dynamic sweat sheen, and **66 selectable alternate outfit skins** across 4 variants per superstar).
+- **Grand Show Presentation & Live Event Calendar:** **Iron Pulse Weekly Arena** (red/blue TV flagship), **Grand Crown Stadium** (75,000-capacity open-air stadium with canopy trusses, searchlights, and fireworks), Women's Revolution Gala, Underground Hardcore Arena, Steel Cage & Iron Hell Cell, animated **male & female stage cheerleaders with pompoms** (toggleable in Settings), **6 physical 3D championship belts** (adding Hardcore Championship), **Original "Iron Case" Briefcase Cash-In** after title matches, hit-stop freeze frames, slow-mo finisher replay, and 2.9 near-fall dramatic zoom.
+- **Expanded Hardcore Weapons:** Steel Chairs, Breakable Tables, Climbable Ladders (with suspended title grab mini-game), Breakable Announce Table, Ring Steps, Barricades, **Kendo Stick** (splinter VFX), and **Heavy Sledgehammer** (KO risk & DQ enforcement).
+- **Complete Brand Identity Kit & 7 Official 4K Event Posters:** Original metallic 3D IRON CROWN logos (Primary, Horizontal, App Icon, Monochrome, PNG + SVG) + 7 event posters composited from real in-game 3D wrestler renders, viewable in the in-game Poster Gallery.
+- **Full Team Multiplayer (1v1, 2v2 & 3v3):** Offline AI teams (hot tags, pin breakups, double-team finishers) + Local 2P; LAN/Wi-Fi 2–6 player rooms verified via automated WebSocket integration tests; production deployment configs (`server/Dockerfile`, `render.yaml`, `railway.json`) ready for self-hosting. *(Online public server status: **NOT READY — Local/LAN verified only** until deployed to a public `wss://` host.)*
+- **6 Modular Downloadable Asset Packs (`AssetPackManager`):** `roster_hd`, `arenas_hd`, `audio_broadcast`, `mocap_anims`, `hardcore_pack`, and `events_posters` totaling **134.46 MB (140,991,787 bytes)** of genuine, SHA256-verified optional content with zero fake padding.
+- **Android 12–16 & Mid-Range GPU Hardening:** Notch/punch-hole `env(safe-area-inset-*)` layout, simultaneous multi-touch controls, WebGL `webglcontextlost`/`restored` recovery, 30/60 FPS cap, dynamic resolution scaling, and `keystore.properties` release signing support.
 
 ---
 
-## Commands
+## Quick Start
 
 ```bash
-# Development server
+# Install dependencies
+npm install
+
+# Run development server
 npm run dev
 
-# Build production web bundle
+# Run production TypeScript + Vite build
 npm run build
 
-# Regenerate 3D anatomical GLBs & original audio library
-npm run assets:build
-npm run audio:build
+# Run automated test suites
+npm test              # Vitest unit tests (8/8)
+npm run test:mp       # 1v1, 2v2 & 3v3 WebSocket multiplayer integration tests
+npm run test:e2e      # Playwright WebGL2 E2E & screenshot verification
 
-# Run Multiplayer WebSocket server (default port 8787)
+# Start LAN/Self-Hosted Multiplayer Server (port 8787)
 npm run server
 
-# Run automated QA suites
-npm test          # Vitest unit tests
-npm run test:mp   # Live WebSocket multiplayer server integration tests
-npm run test:e2e  # Headless Chromium WebGL2 visual & gameplay E2E tests
-
-# Build Android APK & AAB
-npm run android:sync
-cd android && ./gradlew assembleDebug assembleRelease bundleRelease
+# Build Android 12-16 APK & AAB
+npm run android:apk
+npm run android:aab
 ```
 
----
+## Release Artifacts (`release/`)
+- `release/iron-crown-wrestling-v1.1.0-debug.apk` — 39.99 MB (APK Signature Scheme v2 debug-signed, ready to sideload for testing)
+- `release/iron-crown-wrestling-v1.1.0-release-unsigned.apk` — 38.21 MB (unsigned; sign with your private keystore using `BUILD_REPORT.md` instructions)
+- `release/iron-crown-wrestling-v1.1.0-release-unsigned.aab` — 33.60 MB (Play Store Android App Bundle; sign before upload)
 
-## Documentation Index
+*(v1.0.0 is preserved intact at git tag `v1.0.0` and branch `backup/v1.0.0`.)*
 
-- [ARCHITECTURE.md](./ARCHITECTURE.md) — Engine selection evaluation & system architecture
-- [ASSET_INVENTORY.md](./ASSET_INVENTORY.md) — Complete 3D model, texture, and audio inventory + CC0 licensing
-- [GAMEPLAY_FEATURES.md](./GAMEPLAY_FEATURES.md) — Combat mechanics, weapons, entrances, career & multiplayer features
-- [MATCH_MODES.md](./MATCH_MODES.md) — All 21 playable match types & rules specification
-- [TEST_REPORT.md](./TEST_REPORT.md) — Automated QA, visual verification & PASS/FAIL/NOT TESTED matrix
-- [BUILD_REPORT.md](./BUILD_REPORT.md) — Android 12–16 APK/AAB build sizes, SHA256 checksums & signing status
+## Project Documentation
+- [ARCHITECTURE.md](ARCHITECTURE.md) — Modular engine, rendering, physics, combat, multiplayer & Android architecture
+- [ASSET_INVENTORY.md](ASSET_INVENTORY.md) — Per-character geometry/bone/morph/texture table, brand kit, posters & 6 asset packs
+- [GAMEPLAY_FEATURES.md](GAMEPLAY_FEATURES.md) — Combat system, weapons, customization, entrances, championships & Iron Case
+- [MATCH_MODES.md](MATCH_MODES.md) — All 21 playable standard & special match rules and 7 arena venues
+- [BUILD_REPORT.md](BUILD_REPORT.md) — Exact APK/AAB sizes, SHA256s, `apkanalyzer`/`zipalign`/`apksigner` audit, 16 KB `.so` status & signing guide
+- [TEST_REPORT.md](TEST_REPORT.md) — Honest `PASS / FAIL / NOT TESTED / NOT READY` verification report

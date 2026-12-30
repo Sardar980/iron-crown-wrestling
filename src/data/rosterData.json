@@ -16,27 +16,79 @@
       "unlocked": true,
       "entranceStyle": "champion",
       "themeTrack": "theme_sovereign",
-      "entranceColors": ["#d4af37", "#8b0000"],
+      "entranceColors": [
+        "#d4af37",
+        "#8b0000"
+      ],
       "pyroType": "gold_pillars",
       "signatureMove": "sovereign_spinebuster",
       "signatureName": "Imperial Spinebuster",
       "finisherMove": "sovereign_powerbomb",
       "finisherName": "Sovereign Powerbomb",
-      "stats": { "power": 95, "speed": 74, "technical": 82, "stamina": 90, "toughness": 94, "charisma": 96 },
+      "stats": {
+        "power": 95,
+        "speed": 74,
+        "technical": 82,
+        "stamina": 90,
+        "toughness": 94,
+        "charisma": 96
+      },
       "appearance": {
         "ethnicity": "caucasian",
         "muscle": 0.95,
         "weight": 0.72,
-        "skinTone": [214, 166, 134],
+        "skinTone": [
+          214,
+          166,
+          134
+        ],
         "hairStyle": "slicked_back",
-        "hairColor": [38, 28, 22],
+        "hairColor": [
+          38,
+          28,
+          22
+        ],
         "facialHair": "full_beard",
         "gearStyle": "trunks_champion",
-        "primaryColor": [24, 24, 28],
-        "secondaryColor": [212, 175, 55],
-        "accentColor": [155, 18, 24],
-        "tattoos": "tribal_left"
-      }
+        "primaryColor": [
+          24,
+          24,
+          28
+        ],
+        "secondaryColor": [
+          212,
+          175,
+          55
+        ],
+        "accentColor": [
+          155,
+          18,
+          24
+        ],
+        "tattoos": "tribal_left",
+        "faceMorphs": {
+          "headShape": "head-rectangular",
+          "jaw": 0.85,
+          "chin": 0.65,
+          "cheek": 0.55,
+          "nose": "nose-hump-incr",
+          "noseAmt": 0.65,
+          "brow": -0.55,
+          "age": 0.35,
+          "eyeColor": [
+            58,
+            96,
+            128
+          ],
+          "scar": "brow_left"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "marcus-vance",
@@ -54,27 +106,79 @@
       "unlocked": true,
       "entranceStyle": "heavyweight",
       "themeTrack": "theme_titan",
-      "entranceColors": ["#ff5500", "#1c2833"],
+      "entranceColors": [
+        "#ff5500",
+        "#1c2833"
+      ],
       "pyroType": "flame_burst",
       "signatureMove": "titan_clothesline",
       "signatureName": "Detroit Wrecking Line",
       "finisherMove": "colossus_chokeslam",
       "finisherName": "Colossus Chokeslam",
-      "stats": { "power": 98, "speed": 65, "technical": 70, "stamina": 86, "toughness": 97, "charisma": 88 },
+      "stats": {
+        "power": 98,
+        "speed": 65,
+        "technical": 70,
+        "stamina": 86,
+        "toughness": 97,
+        "charisma": 88
+      },
       "appearance": {
         "ethnicity": "african",
         "muscle": 1.0,
         "weight": 0.92,
-        "skinTone": [108, 69, 48],
+        "skinTone": [
+          108,
+          69,
+          48
+        ],
         "hairStyle": "buzz",
-        "hairColor": [20, 18, 18],
+        "hairColor": [
+          20,
+          18,
+          18
+        ],
         "facialHair": "goatee",
         "gearStyle": "singlet",
-        "primaryColor": [26, 30, 38],
-        "secondaryColor": [230, 92, 24],
-        "accentColor": [215, 220, 230],
-        "tattoos": "arm_bands"
-      }
+        "primaryColor": [
+          26,
+          30,
+          38
+        ],
+        "secondaryColor": [
+          230,
+          92,
+          24
+        ],
+        "accentColor": [
+          215,
+          220,
+          230
+        ],
+        "tattoos": "arm_bands",
+        "faceMorphs": {
+          "headShape": "head-rectangular",
+          "jaw": 0.95,
+          "chin": 0.8,
+          "cheek": 0.45,
+          "nose": "nose-flaring-incr",
+          "noseAmt": 0.7,
+          "brow": -0.65,
+          "age": 0.25,
+          "eyeColor": [
+            58,
+            40,
+            28
+          ],
+          "scar": "none"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "darius-cole",
@@ -92,27 +196,79 @@
       "unlocked": true,
       "entranceStyle": "heavyweight",
       "themeTrack": "theme_brawler",
-      "entranceColors": ["#c0392b", "#f39c12"],
+      "entranceColors": [
+        "#c0392b",
+        "#f39c12"
+      ],
       "pyroType": "red_sparks",
       "signatureMove": "cole_powerslam",
       "signatureName": "Southside Slam",
       "finisherMove": "iron_spear",
       "finisherName": "Iron Spear",
-      "stats": { "power": 93, "speed": 79, "technical": 75, "stamina": 89, "toughness": 92, "charisma": 91 },
+      "stats": {
+        "power": 93,
+        "speed": 79,
+        "technical": 75,
+        "stamina": 89,
+        "toughness": 92,
+        "charisma": 91
+      },
       "appearance": {
         "ethnicity": "african",
         "muscle": 0.92,
         "weight": 0.68,
-        "skinTone": [126, 82, 56],
+        "skinTone": [
+          126,
+          82,
+          56
+        ],
         "hairStyle": "fade",
-        "hairColor": [18, 16, 16],
+        "hairColor": [
+          18,
+          16,
+          16
+        ],
         "facialHair": "stubble",
         "gearStyle": "tights",
-        "primaryColor": [145, 20, 22],
-        "secondaryColor": [24, 24, 26],
-        "accentColor": [240, 180, 40],
-        "tattoos": "chest_tribal"
-      }
+        "primaryColor": [
+          145,
+          20,
+          22
+        ],
+        "secondaryColor": [
+          24,
+          24,
+          26
+        ],
+        "accentColor": [
+          240,
+          180,
+          40
+        ],
+        "tattoos": "chest_tribal",
+        "faceMorphs": {
+          "headShape": "head-diamond",
+          "jaw": 0.65,
+          "chin": 0.45,
+          "cheek": 0.65,
+          "nose": "nose-flaring-incr",
+          "noseAmt": 0.45,
+          "brow": -0.35,
+          "age": 0.15,
+          "eyeColor": [
+            52,
+            38,
+            26
+          ],
+          "scar": "cheek_right"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "bram-lindqvist",
@@ -131,27 +287,79 @@
       "unlockRequirement": "Win 3 matches or reach Reputation 200 in Career",
       "entranceStyle": "champion",
       "themeTrack": "theme_legend",
-      "entranceColors": ["#3498db", "#ecf0f1"],
+      "entranceColors": [
+        "#3498db",
+        "#ecf0f1"
+      ],
       "pyroType": "frost_smoke",
       "signatureMove": "nordic_suplex",
       "signatureName": "Fjord Belly-to-Belly",
       "finisherMove": "nordic_hammer",
       "finisherName": "Nordic Hammer Slam",
-      "stats": { "power": 96, "speed": 70, "technical": 86, "stamina": 88, "toughness": 96, "charisma": 95 },
+      "stats": {
+        "power": 96,
+        "speed": 70,
+        "technical": 86,
+        "stamina": 88,
+        "toughness": 96,
+        "charisma": 95
+      },
       "appearance": {
         "ethnicity": "caucasian",
         "muscle": 0.95,
         "weight": 0.85,
-        "skinTone": [224, 182, 152],
+        "skinTone": [
+          224,
+          182,
+          152
+        ],
         "hairStyle": "long_flowing",
-        "hairColor": [186, 154, 102],
+        "hairColor": [
+          186,
+          154,
+          102
+        ],
         "facialHair": "full_beard",
         "gearStyle": "trunks_classic",
-        "primaryColor": [22, 48, 86],
-        "secondaryColor": [210, 218, 230],
-        "accentColor": [196, 162, 72],
-        "tattoos": "tribal_both"
-      }
+        "primaryColor": [
+          22,
+          48,
+          86
+        ],
+        "secondaryColor": [
+          210,
+          218,
+          230
+        ],
+        "accentColor": [
+          196,
+          162,
+          72
+        ],
+        "tattoos": "tribal_both",
+        "faceMorphs": {
+          "headShape": "head-rectangular",
+          "jaw": 0.9,
+          "chin": 0.85,
+          "cheek": 0.35,
+          "nose": "nose-curve-convex",
+          "noseAmt": 0.75,
+          "brow": -0.75,
+          "age": 0.65,
+          "eyeColor": [
+            76,
+            118,
+            146
+          ],
+          "scar": "brow_left"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "julian-mercer",
@@ -169,27 +377,79 @@
       "unlocked": true,
       "entranceStyle": "technical",
       "themeTrack": "theme_technical",
-      "entranceColors": ["#00b894", "#0a1622"],
+      "entranceColors": [
+        "#00b894",
+        "#0a1622"
+      ],
       "pyroType": "laser_sweep",
       "signatureMove": "german_suplex_chain",
       "signatureName": "Precision German Suplex",
       "finisherMove": "crossface_iron_lock",
       "finisherName": "Crossface Iron Lock",
-      "stats": { "power": 78, "speed": 84, "technical": 97, "stamina": 94, "toughness": 85, "charisma": 89 },
+      "stats": {
+        "power": 78,
+        "speed": 84,
+        "technical": 97,
+        "stamina": 94,
+        "toughness": 85,
+        "charisma": 89
+      },
       "appearance": {
         "ethnicity": "caucasian",
         "muscle": 0.78,
         "weight": 0.42,
-        "skinTone": [220, 174, 144],
+        "skinTone": [
+          220,
+          174,
+          144
+        ],
         "hairStyle": "short_parted",
-        "hairColor": [54, 38, 26],
+        "hairColor": [
+          54,
+          38,
+          26
+        ],
         "facialHair": "stubble",
         "gearStyle": "trunks_classic",
-        "primaryColor": [14, 72, 62],
-        "secondaryColor": [20, 22, 26],
-        "accentColor": [225, 228, 232],
-        "tattoos": "none"
-      }
+        "primaryColor": [
+          14,
+          72,
+          62
+        ],
+        "secondaryColor": [
+          20,
+          22,
+          26
+        ],
+        "accentColor": [
+          225,
+          228,
+          232
+        ],
+        "tattoos": "none",
+        "faceMorphs": {
+          "headShape": "head-oval",
+          "jaw": 0.35,
+          "chin": 0.55,
+          "cheek": 0.75,
+          "nose": "nose-greek-incr",
+          "noseAmt": 0.6,
+          "brow": -0.25,
+          "age": 0.2,
+          "eyeColor": [
+            62,
+            110,
+            88
+          ],
+          "scar": "none"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "kenji-takahashi",
@@ -207,27 +467,79 @@
       "unlocked": true,
       "entranceStyle": "technical",
       "themeTrack": "theme_lotus",
-      "entranceColors": ["#e84393", "#111118"],
+      "entranceColors": [
+        "#e84393",
+        "#111118"
+      ],
       "pyroType": "crimson_mist",
       "signatureMove": "lotus_knee_strike",
       "signatureName": "Black Lotus Knee",
       "finisherMove": "tokyo_driver_ddt",
       "finisherName": "Tokyo Driver DDT",
-      "stats": { "power": 77, "speed": 91, "technical": 95, "stamina": 93, "toughness": 86, "charisma": 92 },
+      "stats": {
+        "power": 77,
+        "speed": 91,
+        "technical": 95,
+        "stamina": 93,
+        "toughness": 86,
+        "charisma": 92
+      },
       "appearance": {
         "ethnicity": "asian",
         "muscle": 0.75,
         "weight": 0.35,
-        "skinTone": [218, 179, 142],
+        "skinTone": [
+          218,
+          179,
+          142
+        ],
         "hairStyle": "spiky_mid",
-        "hairColor": [16, 16, 20],
+        "hairColor": [
+          16,
+          16,
+          20
+        ],
         "facialHair": "none",
         "gearStyle": "tights",
-        "primaryColor": [18, 18, 24],
-        "secondaryColor": [214, 48, 108],
-        "accentColor": [235, 205, 92],
-        "tattoos": "none"
-      }
+        "primaryColor": [
+          18,
+          18,
+          24
+        ],
+        "secondaryColor": [
+          214,
+          48,
+          108
+        ],
+        "accentColor": [
+          235,
+          205,
+          92
+        ],
+        "tattoos": "none",
+        "faceMorphs": {
+          "headShape": "head-invertedtriangular",
+          "jaw": 0.25,
+          "chin": 0.35,
+          "cheek": 0.68,
+          "nose": "nose-base-up",
+          "noseAmt": 0.4,
+          "brow": -0.45,
+          "age": 0.1,
+          "eyeColor": [
+            42,
+            32,
+            26
+          ],
+          "scar": "none"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "rafael-delgado",
@@ -245,27 +557,79 @@
       "unlocked": true,
       "entranceStyle": "technical",
       "themeTrack": "theme_maestro",
-      "entranceColors": ["#9b59b6", "#f1c40f"],
+      "entranceColors": [
+        "#9b59b6",
+        "#f1c40f"
+      ],
       "pyroType": "gold_sparks",
       "signatureMove": "delgado_ddt",
       "signatureName": "Matador Tornado DDT",
       "finisherMove": "anaconda_clutch",
       "finisherName": "Anaconda Clutch",
-      "stats": { "power": 79, "speed": 86, "technical": 96, "stamina": 92, "toughness": 84, "charisma": 90 },
+      "stats": {
+        "power": 79,
+        "speed": 86,
+        "technical": 96,
+        "stamina": 92,
+        "toughness": 84,
+        "charisma": 90
+      },
       "appearance": {
         "ethnicity": "caucasian",
         "muscle": 0.78,
-        "weight": 0.40,
-        "skinTone": [194, 142, 104],
+        "weight": 0.4,
+        "skinTone": [
+          194,
+          142,
+          104
+        ],
         "hairStyle": "slicked_back",
-        "hairColor": [20, 16, 14],
+        "hairColor": [
+          20,
+          16,
+          14
+        ],
         "facialHair": "goatee",
         "gearStyle": "tights",
-        "primaryColor": [74, 24, 102],
-        "secondaryColor": [218, 178, 48],
-        "accentColor": [240, 240, 245],
-        "tattoos": "tribal_left"
-      }
+        "primaryColor": [
+          74,
+          24,
+          102
+        ],
+        "secondaryColor": [
+          218,
+          178,
+          48
+        ],
+        "accentColor": [
+          240,
+          240,
+          245
+        ],
+        "tattoos": "tribal_left",
+        "faceMorphs": {
+          "headShape": "head-diamond",
+          "jaw": 0.55,
+          "chin": 0.5,
+          "cheek": 0.6,
+          "nose": "nose-curve-convex",
+          "noseAmt": 0.5,
+          "brow": -0.3,
+          "age": 0.25,
+          "eyeColor": [
+            64,
+            44,
+            30
+          ],
+          "scar": "chin_cut"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "zane-morales",
@@ -283,27 +647,79 @@
       "unlocked": true,
       "entranceStyle": "high_energy",
       "themeTrack": "theme_aero",
-      "entranceColors": ["#00d2ff", "#ff007f"],
+      "entranceColors": [
+        "#00d2ff",
+        "#ff007f"
+      ],
       "pyroType": "cyan_burst",
       "signatureMove": "aero_springboard_dropkick",
       "signatureName": "Jetstream Dropkick",
       "finisherMove": "skyline_450_splash",
       "finisherName": "Skyline 450 Splash",
-      "stats": { "power": 72, "speed": 98, "technical": 88, "stamina": 96, "toughness": 80, "charisma": 94 },
+      "stats": {
+        "power": 72,
+        "speed": 98,
+        "technical": 88,
+        "stamina": 96,
+        "toughness": 80,
+        "charisma": 94
+      },
       "appearance": {
         "ethnicity": "caucasian",
         "muscle": 0.72,
         "weight": 0.24,
-        "skinTone": [198, 148, 110],
+        "skinTone": [
+          198,
+          148,
+          110
+        ],
         "hairStyle": "mohawk",
-        "hairColor": [24, 22, 26],
+        "hairColor": [
+          24,
+          22,
+          26
+        ],
         "facialHair": "none",
         "gearStyle": "tights",
-        "primaryColor": [14, 116, 178],
-        "secondaryColor": [20, 22, 30],
-        "accentColor": [245, 58, 134],
-        "tattoos": "arm_bands"
-      }
+        "primaryColor": [
+          14,
+          116,
+          178
+        ],
+        "secondaryColor": [
+          20,
+          22,
+          30
+        ],
+        "accentColor": [
+          245,
+          58,
+          134
+        ],
+        "tattoos": "arm_bands",
+        "faceMorphs": {
+          "headShape": "head-invertedtriangular",
+          "jaw": 0.2,
+          "chin": 0.3,
+          "cheek": 0.48,
+          "nose": "nose-base-up",
+          "noseAmt": 0.35,
+          "brow": 0.2,
+          "age": 0.0,
+          "eyeColor": [
+            74,
+            54,
+            36
+          ],
+          "scar": "none"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "devon-carter",
@@ -321,27 +737,79 @@
       "unlocked": true,
       "entranceStyle": "high_energy",
       "themeTrack": "theme_flashpoint",
-      "entranceColors": ["#f1c40f", "#2980b9"],
+      "entranceColors": [
+        "#f1c40f",
+        "#2980b9"
+      ],
       "pyroType": "gold_sparks",
       "signatureMove": "flash_neckbreaker",
       "signatureName": "Flashpoint Neckbreaker",
       "finisherMove": "velocity_cutter",
       "finisherName": "Velocity Cutter",
-      "stats": { "power": 76, "speed": 95, "technical": 84, "stamina": 92, "toughness": 82, "charisma": 91 },
+      "stats": {
+        "power": 76,
+        "speed": 95,
+        "technical": 84,
+        "stamina": 92,
+        "toughness": 82,
+        "charisma": 91
+      },
       "appearance": {
         "ethnicity": "african",
         "muscle": 0.78,
-        "weight": 0.30,
-        "skinTone": [116, 74, 50],
+        "weight": 0.3,
+        "skinTone": [
+          116,
+          74,
+          50
+        ],
         "hairStyle": "fade",
-        "hairColor": [18, 16, 16],
+        "hairColor": [
+          18,
+          16,
+          16
+        ],
         "facialHair": "stubble",
         "gearStyle": "tights",
-        "primaryColor": [22, 28, 42],
-        "secondaryColor": [242, 196, 26],
-        "accentColor": [46, 158, 232],
-        "tattoos": "none"
-      }
+        "primaryColor": [
+          22,
+          28,
+          42
+        ],
+        "secondaryColor": [
+          242,
+          196,
+          26
+        ],
+        "accentColor": [
+          46,
+          158,
+          232
+        ],
+        "tattoos": "none",
+        "faceMorphs": {
+          "headShape": "head-oval",
+          "jaw": 0.45,
+          "chin": 0.4,
+          "cheek": 0.5,
+          "nose": "nose-flaring-incr",
+          "noseAmt": 0.35,
+          "brow": 0.1,
+          "age": 0.0,
+          "eyeColor": [
+            54,
+            38,
+            28
+          ],
+          "scar": "none"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "tariq-al-mansoor",
@@ -359,27 +827,79 @@
       "unlocked": true,
       "entranceStyle": "high_energy",
       "themeTrack": "theme_scorpion",
-      "entranceColors": ["#00a86b", "#d4af37"],
+      "entranceColors": [
+        "#00a86b",
+        "#d4af37"
+      ],
       "pyroType": "emerald_flare",
       "signatureMove": "scorpion_ddt",
       "signatureName": "Crescent Moon DDT",
       "finisherMove": "desert_storm_knee",
       "finisherName": "Desert Storm Knee",
-      "stats": { "power": 82, "speed": 92, "technical": 91, "stamina": 94, "toughness": 87, "charisma": 93 },
+      "stats": {
+        "power": 82,
+        "speed": 92,
+        "technical": 91,
+        "stamina": 94,
+        "toughness": 87,
+        "charisma": 93
+      },
       "appearance": {
         "ethnicity": "asian",
         "muscle": 0.84,
         "weight": 0.38,
-        "skinTone": [184, 134, 96],
+        "skinTone": [
+          184,
+          134,
+          96
+        ],
         "hairStyle": "short_parted",
-        "hairColor": [18, 16, 16],
+        "hairColor": [
+          18,
+          16,
+          16
+        ],
         "facialHair": "full_beard",
         "gearStyle": "tights",
-        "primaryColor": [12, 92, 54],
-        "secondaryColor": [212, 175, 55],
-        "accentColor": [242, 244, 242],
-        "tattoos": "none"
-      }
+        "primaryColor": [
+          12,
+          92,
+          54
+        ],
+        "secondaryColor": [
+          212,
+          175,
+          55
+        ],
+        "accentColor": [
+          242,
+          244,
+          242
+        ],
+        "tattoos": "none",
+        "faceMorphs": {
+          "headShape": "head-diamond",
+          "jaw": 0.6,
+          "chin": 0.55,
+          "cheek": 0.72,
+          "nose": "nose-greek-incr",
+          "noseAmt": 0.55,
+          "brow": -0.4,
+          "age": 0.12,
+          "eyeColor": [
+            58,
+            42,
+            28
+          ],
+          "scar": "none"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "jax-holloway",
@@ -399,27 +919,79 @@
       "unlocked": true,
       "entranceStyle": "tag_team",
       "themeTrack": "theme_syndicate",
-      "entranceColors": ["#e67e22", "#1f2937"],
+      "entranceColors": [
+        "#e67e22",
+        "#1f2937"
+      ],
       "pyroType": "gold_pillars",
       "signatureMove": "syndicate_slam",
       "signatureName": "Thunder Body Slam",
       "finisherMove": "syndicate_spinebuster",
       "finisherName": "Syndicate Spinebuster",
-      "stats": { "power": 90, "speed": 80, "technical": 80, "stamina": 89, "toughness": 90, "charisma": 88 },
+      "stats": {
+        "power": 90,
+        "speed": 80,
+        "technical": 80,
+        "stamina": 89,
+        "toughness": 90,
+        "charisma": 88
+      },
       "appearance": {
         "ethnicity": "caucasian",
-        "muscle": 0.90,
+        "muscle": 0.9,
         "weight": 0.62,
-        "skinTone": [212, 164, 132],
+        "skinTone": [
+          212,
+          164,
+          132
+        ],
         "hairStyle": "buzz",
-        "hairColor": [62, 44, 28],
+        "hairColor": [
+          62,
+          44,
+          28
+        ],
         "facialHair": "goatee",
         "gearStyle": "trunks_classic",
-        "primaryColor": [28, 32, 40],
-        "secondaryColor": [230, 126, 34],
-        "accentColor": [235, 238, 242],
-        "tattoos": "tribal_left"
-      }
+        "primaryColor": [
+          28,
+          32,
+          40
+        ],
+        "secondaryColor": [
+          230,
+          126,
+          34
+        ],
+        "accentColor": [
+          235,
+          238,
+          242
+        ],
+        "tattoos": "tribal_left",
+        "faceMorphs": {
+          "headShape": "head-rectangular",
+          "jaw": 0.75,
+          "chin": 0.6,
+          "cheek": 0.4,
+          "nose": "nose-hump-incr",
+          "noseAmt": 0.5,
+          "brow": -0.45,
+          "age": 0.25,
+          "eyeColor": [
+            66,
+            98,
+            126
+          ],
+          "scar": "cheek_right"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "rico-vega",
@@ -439,27 +1011,79 @@
       "unlocked": true,
       "entranceStyle": "tag_team",
       "themeTrack": "theme_syndicate",
-      "entranceColors": ["#e67e22", "#1f2937"],
+      "entranceColors": [
+        "#e67e22",
+        "#1f2937"
+      ],
       "pyroType": "gold_pillars",
       "signatureMove": "vega_elbow",
       "signatureName": "Lightning Diving Elbow",
       "finisherMove": "thunderclap_dropkick",
       "finisherName": "Thunderclap Dropkick",
-      "stats": { "power": 78, "speed": 93, "technical": 85, "stamina": 93, "toughness": 84, "charisma": 90 },
+      "stats": {
+        "power": 78,
+        "speed": 93,
+        "technical": 85,
+        "stamina": 93,
+        "toughness": 84,
+        "charisma": 90
+      },
       "appearance": {
         "ethnicity": "caucasian",
         "muscle": 0.78,
         "weight": 0.34,
-        "skinTone": [196, 146, 108],
+        "skinTone": [
+          196,
+          146,
+          108
+        ],
         "hairStyle": "spiky_mid",
-        "hairColor": [22, 18, 16],
+        "hairColor": [
+          22,
+          18,
+          16
+        ],
         "facialHair": "stubble",
         "gearStyle": "tights",
-        "primaryColor": [28, 32, 40],
-        "secondaryColor": [230, 126, 34],
-        "accentColor": [235, 238, 242],
-        "tattoos": "arm_bands"
-      }
+        "primaryColor": [
+          28,
+          32,
+          40
+        ],
+        "secondaryColor": [
+          230,
+          126,
+          34
+        ],
+        "accentColor": [
+          235,
+          238,
+          242
+        ],
+        "tattoos": "arm_bands",
+        "faceMorphs": {
+          "headShape": "head-oval",
+          "jaw": 0.4,
+          "chin": 0.45,
+          "cheek": 0.62,
+          "nose": "nose-base-down",
+          "noseAmt": 0.35,
+          "brow": 0.15,
+          "age": 0.08,
+          "eyeColor": [
+            72,
+            52,
+            34
+          ],
+          "scar": "none"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "callum-macleod",
@@ -479,27 +1103,79 @@
       "unlocked": true,
       "entranceStyle": "tag_team",
       "themeTrack": "theme_highland",
-      "entranceColors": ["#1e8449", "#17202a"],
+      "entranceColors": [
+        "#1e8449",
+        "#17202a"
+      ],
       "pyroType": "red_sparks",
       "signatureMove": "highland_neckbreaker",
       "signatureName": "Celtic Neckbreaker",
       "finisherMove": "claymore_clothesline",
       "finisherName": "Claymore Clothesline",
-      "stats": { "power": 91, "speed": 76, "technical": 81, "stamina": 88, "toughness": 92, "charisma": 86 },
+      "stats": {
+        "power": 91,
+        "speed": 76,
+        "technical": 81,
+        "stamina": 88,
+        "toughness": 92,
+        "charisma": 86
+      },
       "appearance": {
         "ethnicity": "caucasian",
-        "muscle": 0.90,
+        "muscle": 0.9,
         "weight": 0.66,
-        "skinTone": [226, 184, 158],
+        "skinTone": [
+          226,
+          184,
+          158
+        ],
         "hairStyle": "long_flowing",
-        "hairColor": [132, 56, 26],
+        "hairColor": [
+          132,
+          56,
+          26
+        ],
         "facialHair": "full_beard",
         "gearStyle": "trunks_classic",
-        "primaryColor": [20, 74, 44],
-        "secondaryColor": [24, 24, 28],
-        "accentColor": [188, 32, 32],
-        "tattoos": "tribal_both"
-      }
+        "primaryColor": [
+          20,
+          74,
+          44
+        ],
+        "secondaryColor": [
+          24,
+          24,
+          28
+        ],
+        "accentColor": [
+          188,
+          32,
+          32
+        ],
+        "tattoos": "tribal_both",
+        "faceMorphs": {
+          "headShape": "head-rectangular",
+          "jaw": 0.85,
+          "chin": 0.75,
+          "cheek": 0.3,
+          "nose": "nose-hump-incr",
+          "noseAmt": 0.7,
+          "brow": -0.6,
+          "age": 0.35,
+          "eyeColor": [
+            64,
+            114,
+            96
+          ],
+          "scar": "brow_left"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "owen-macleod",
@@ -519,27 +1195,79 @@
       "unlocked": true,
       "entranceStyle": "tag_team",
       "themeTrack": "theme_highland",
-      "entranceColors": ["#1e8449", "#17202a"],
+      "entranceColors": [
+        "#1e8449",
+        "#17202a"
+      ],
       "pyroType": "red_sparks",
       "signatureMove": "highland_spinebuster",
       "signatureName": "Glasgow Spinebuster",
       "finisherMove": "highland_suplex",
       "finisherName": "Highland Suplex",
-      "stats": { "power": 86, "speed": 81, "technical": 88, "stamina": 90, "toughness": 89, "charisma": 84 },
+      "stats": {
+        "power": 86,
+        "speed": 81,
+        "technical": 88,
+        "stamina": 90,
+        "toughness": 89,
+        "charisma": 84
+      },
       "appearance": {
         "ethnicity": "caucasian",
         "muscle": 0.85,
         "weight": 0.54,
-        "skinTone": [224, 182, 156],
+        "skinTone": [
+          224,
+          182,
+          156
+        ],
         "hairStyle": "short_parted",
-        "hairColor": [120, 52, 24],
+        "hairColor": [
+          120,
+          52,
+          24
+        ],
         "facialHair": "full_beard",
         "gearStyle": "singlet",
-        "primaryColor": [20, 74, 44],
-        "secondaryColor": [24, 24, 28],
-        "accentColor": [188, 32, 32],
-        "tattoos": "tribal_left"
-      }
+        "primaryColor": [
+          20,
+          74,
+          44
+        ],
+        "secondaryColor": [
+          24,
+          24,
+          28
+        ],
+        "accentColor": [
+          188,
+          32,
+          32
+        ],
+        "tattoos": "tribal_left",
+        "faceMorphs": {
+          "headShape": "head-diamond",
+          "jaw": 0.65,
+          "chin": 0.6,
+          "cheek": 0.5,
+          "nose": "nose-greek-incr",
+          "noseAmt": 0.45,
+          "brow": -0.35,
+          "age": 0.22,
+          "eyeColor": [
+            68,
+            102,
+            134
+          ],
+          "scar": "none"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "valeria-sterling",
@@ -557,27 +1285,79 @@
       "unlocked": true,
       "entranceStyle": "female_superstar",
       "themeTrack": "theme_empress",
-      "entranceColors": ["#d4af37", "#8e44ad"],
+      "entranceColors": [
+        "#d4af37",
+        "#8e44ad"
+      ],
       "pyroType": "gold_pillars",
       "signatureMove": "empress_suplex",
       "signatureName": "Royal Snap Suplex",
       "finisherMove": "empress_crown_ddt",
       "finisherName": "Empress Crown DDT",
-      "stats": { "power": 84, "speed": 91, "technical": 95, "stamina": 94, "toughness": 89, "charisma": 97 },
+      "stats": {
+        "power": 84,
+        "speed": 91,
+        "technical": 95,
+        "stamina": 94,
+        "toughness": 89,
+        "charisma": 97
+      },
       "appearance": {
         "ethnicity": "caucasian",
         "muscle": 0.72,
-        "weight": 0.40,
-        "skinTone": [220, 174, 146],
+        "weight": 0.4,
+        "skinTone": [
+          220,
+          174,
+          146
+        ],
         "hairStyle": "long_wavy",
-        "hairColor": [196, 158, 92],
+        "hairColor": [
+          196,
+          158,
+          92
+        ],
         "facialHair": "none",
         "gearStyle": "female_champion",
-        "primaryColor": [98, 28, 128],
-        "secondaryColor": [216, 178, 52],
-        "accentColor": [244, 244, 248],
-        "tattoos": "none"
-      }
+        "primaryColor": [
+          98,
+          28,
+          128
+        ],
+        "secondaryColor": [
+          216,
+          178,
+          52
+        ],
+        "accentColor": [
+          244,
+          244,
+          248
+        ],
+        "tattoos": "none",
+        "faceMorphs": {
+          "headShape": "head-oval",
+          "jaw": -0.25,
+          "chin": 0.3,
+          "cheek": 0.8,
+          "nose": "nose-greek-incr",
+          "noseAmt": 0.4,
+          "brow": 0.35,
+          "age": 0.0,
+          "eyeColor": [
+            66,
+            118,
+            146
+          ],
+          "scar": "none"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "nadia-volkov",
@@ -595,27 +1375,79 @@
       "unlocked": true,
       "entranceStyle": "female_superstar",
       "themeTrack": "theme_valkyrie",
-      "entranceColors": ["#c0392b", "#2c3e50"],
+      "entranceColors": [
+        "#c0392b",
+        "#2c3e50"
+      ],
       "pyroType": "flame_burst",
       "signatureMove": "valkyrie_chokeslam",
       "signatureName": "Iron Maiden Chokeslam",
       "finisherMove": "valkyrie_powerbomb",
       "finisherName": "Valkyrie Powerbomb",
-      "stats": { "power": 94, "speed": 80, "technical": 84, "stamina": 90, "toughness": 94, "charisma": 91 },
+      "stats": {
+        "power": 94,
+        "speed": 80,
+        "technical": 84,
+        "stamina": 90,
+        "toughness": 94,
+        "charisma": 91
+      },
       "appearance": {
         "ethnicity": "caucasian",
         "muscle": 0.88,
         "weight": 0.56,
-        "skinTone": [226, 184, 158],
+        "skinTone": [
+          226,
+          184,
+          158
+        ],
         "hairStyle": "ponytail",
-        "hairColor": [32, 24, 22],
+        "hairColor": [
+          32,
+          24,
+          22
+        ],
         "facialHair": "none",
         "gearStyle": "female_armor",
-        "primaryColor": [24, 26, 34],
-        "secondaryColor": [172, 22, 32],
-        "accentColor": [196, 202, 212],
-        "tattoos": "arm_bands"
-      }
+        "primaryColor": [
+          24,
+          26,
+          34
+        ],
+        "secondaryColor": [
+          172,
+          22,
+          32
+        ],
+        "accentColor": [
+          196,
+          202,
+          212
+        ],
+        "tattoos": "arm_bands",
+        "faceMorphs": {
+          "headShape": "head-diamond",
+          "jaw": 0.35,
+          "chin": 0.45,
+          "cheek": 0.72,
+          "nose": "nose-curve-convex",
+          "noseAmt": 0.35,
+          "brow": -0.45,
+          "age": 0.15,
+          "eyeColor": [
+            60,
+            108,
+            92
+          ],
+          "scar": "cheek_right"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "sora-hayashi",
@@ -633,27 +1465,79 @@
       "unlocked": true,
       "entranceStyle": "high_energy",
       "themeTrack": "theme_neon",
-      "entranceColors": ["#00f2fe", "#ff0844"],
+      "entranceColors": [
+        "#00f2fe",
+        "#ff0844"
+      ],
       "pyroType": "cyan_burst",
       "signatureMove": "neon_dropkick",
       "signatureName": "Cyber Missile Dropkick",
       "finisherMove": "starfall_moonsault",
       "finisherName": "Starfall Moonsault",
-      "stats": { "power": 72, "speed": 98, "technical": 91, "stamina": 96, "toughness": 82, "charisma": 95 },
+      "stats": {
+        "power": 72,
+        "speed": 98,
+        "technical": 91,
+        "stamina": 96,
+        "toughness": 82,
+        "charisma": 95
+      },
       "appearance": {
         "ethnicity": "asian",
         "muscle": 0.62,
         "weight": 0.25,
-        "skinTone": [224, 188, 156],
+        "skinTone": [
+          224,
+          188,
+          156
+        ],
         "hairStyle": "bob_cut",
-        "hairColor": [22, 26, 46],
+        "hairColor": [
+          22,
+          26,
+          46
+        ],
         "facialHair": "none",
         "gearStyle": "female_athletic",
-        "primaryColor": [18, 142, 186],
-        "secondaryColor": [232, 34, 96],
-        "accentColor": [245, 245, 250],
-        "tattoos": "none"
-      }
+        "primaryColor": [
+          18,
+          142,
+          186
+        ],
+        "secondaryColor": [
+          232,
+          34,
+          96
+        ],
+        "accentColor": [
+          245,
+          245,
+          250
+        ],
+        "tattoos": "none",
+        "faceMorphs": {
+          "headShape": "head-invertedtriangular",
+          "jaw": -0.35,
+          "chin": 0.2,
+          "cheek": 0.65,
+          "nose": "nose-base-up",
+          "noseAmt": 0.35,
+          "brow": 0.25,
+          "age": 0.0,
+          "eyeColor": [
+            46,
+            36,
+            30
+          ],
+          "scar": "none"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "camila-reyes",
@@ -671,27 +1555,79 @@
       "unlocked": true,
       "entranceStyle": "female_superstar",
       "themeTrack": "theme_reina",
-      "entranceColors": ["#e74c3c", "#f1c40f"],
+      "entranceColors": [
+        "#e74c3c",
+        "#f1c40f"
+      ],
       "pyroType": "gold_sparks",
       "signatureMove": "reina_ddt",
       "signatureName": "Corona Tornado DDT",
       "finisherMove": "reina_armbar",
       "finisherName": "La Reina Armbar",
-      "stats": { "power": 79, "speed": 90, "technical": 96, "stamina": 94, "toughness": 86, "charisma": 92 },
+      "stats": {
+        "power": 79,
+        "speed": 90,
+        "technical": 96,
+        "stamina": 94,
+        "toughness": 86,
+        "charisma": 92
+      },
       "appearance": {
         "ethnicity": "caucasian",
         "muscle": 0.68,
         "weight": 0.34,
-        "skinTone": [196, 146, 110],
+        "skinTone": [
+          196,
+          146,
+          110
+        ],
         "hairStyle": "long_wavy",
-        "hairColor": [28, 20, 16],
+        "hairColor": [
+          28,
+          20,
+          16
+        ],
         "facialHair": "none",
         "gearStyle": "female_champion",
-        "primaryColor": [178, 28, 36],
-        "secondaryColor": [236, 188, 42],
-        "accentColor": [26, 22, 24],
-        "tattoos": "none"
-      }
+        "primaryColor": [
+          178,
+          28,
+          36
+        ],
+        "secondaryColor": [
+          236,
+          188,
+          42
+        ],
+        "accentColor": [
+          26,
+          22,
+          24
+        ],
+        "tattoos": "none",
+        "faceMorphs": {
+          "headShape": "head-oval",
+          "jaw": -0.15,
+          "chin": 0.35,
+          "cheek": 0.78,
+          "nose": "nose-curve-concave",
+          "noseAmt": 0.35,
+          "brow": 0.15,
+          "age": 0.05,
+          "eyeColor": [
+            68,
+            46,
+            30
+          ],
+          "scar": "none"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "brianna-brooks",
@@ -711,27 +1647,79 @@
       "unlocked": true,
       "entranceStyle": "tag_team",
       "themeTrack": "theme_queens",
-      "entranceColors": ["#ff6b81", "#d4af37"],
+      "entranceColors": [
+        "#ff6b81",
+        "#d4af37"
+      ],
       "pyroType": "gold_sparks",
       "signatureMove": "apex_suplex",
       "signatureName": "Crown Northern Lights",
       "finisherMove": "apex_neckbreaker",
       "finisherName": "Apex Neckbreaker",
-      "stats": { "power": 80, "speed": 90, "technical": 89, "stamina": 92, "toughness": 86, "charisma": 93 },
+      "stats": {
+        "power": 80,
+        "speed": 90,
+        "technical": 89,
+        "stamina": 92,
+        "toughness": 86,
+        "charisma": 93
+      },
       "appearance": {
         "ethnicity": "african",
         "muscle": 0.72,
         "weight": 0.38,
-        "skinTone": [128, 84, 58],
+        "skinTone": [
+          128,
+          84,
+          58
+        ],
         "hairStyle": "ponytail",
-        "hairColor": [22, 18, 18],
+        "hairColor": [
+          22,
+          18,
+          18
+        ],
         "facialHair": "none",
         "gearStyle": "female_athletic",
-        "primaryColor": [214, 54, 96],
-        "secondaryColor": [218, 178, 48],
-        "accentColor": [24, 24, 30],
-        "tattoos": "none"
-      }
+        "primaryColor": [
+          214,
+          54,
+          96
+        ],
+        "secondaryColor": [
+          218,
+          178,
+          48
+        ],
+        "accentColor": [
+          24,
+          24,
+          30
+        ],
+        "tattoos": "none",
+        "faceMorphs": {
+          "headShape": "head-diamond",
+          "jaw": 0.1,
+          "chin": 0.3,
+          "cheek": 0.7,
+          "nose": "nose-flaring-incr",
+          "noseAmt": 0.3,
+          "brow": 0.2,
+          "age": 0.0,
+          "eyeColor": [
+            58,
+            40,
+            28
+          ],
+          "scar": "none"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "tessa-brooks",
@@ -751,27 +1739,79 @@
       "unlocked": true,
       "entranceStyle": "tag_team",
       "themeTrack": "theme_queens",
-      "entranceColors": ["#ff6b81", "#d4af37"],
+      "entranceColors": [
+        "#ff6b81",
+        "#d4af37"
+      ],
       "pyroType": "gold_sparks",
       "signatureMove": "tempest_dropkick",
       "signatureName": "Tempest Springboard Kick",
       "finisherMove": "tempest_diving_elbow",
       "finisherName": "Tempest Diving Elbow",
-      "stats": { "power": 75, "speed": 95, "technical": 86, "stamina": 94, "toughness": 83, "charisma": 92 },
+      "stats": {
+        "power": 75,
+        "speed": 95,
+        "technical": 86,
+        "stamina": 94,
+        "toughness": 83,
+        "charisma": 92
+      },
       "appearance": {
         "ethnicity": "african",
         "muscle": 0.66,
         "weight": 0.32,
-        "skinTone": [132, 88, 60],
+        "skinTone": [
+          132,
+          88,
+          60
+        ],
         "hairStyle": "long_wavy",
-        "hairColor": [26, 20, 18],
+        "hairColor": [
+          26,
+          20,
+          18
+        ],
         "facialHair": "none",
         "gearStyle": "female_athletic",
-        "primaryColor": [214, 54, 96],
-        "secondaryColor": [218, 178, 48],
-        "accentColor": [245, 245, 250],
-        "tattoos": "none"
-      }
+        "primaryColor": [
+          214,
+          54,
+          96
+        ],
+        "secondaryColor": [
+          218,
+          178,
+          48
+        ],
+        "accentColor": [
+          245,
+          245,
+          250
+        ],
+        "tattoos": "none",
+        "faceMorphs": {
+          "headShape": "head-oval",
+          "jaw": -0.2,
+          "chin": 0.25,
+          "cheek": 0.62,
+          "nose": "nose-base-up",
+          "noseAmt": 0.25,
+          "brow": 0.3,
+          "age": 0.0,
+          "eyeColor": [
+            62,
+            44,
+            30
+          ],
+          "scar": "none"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "amara-okafor",
@@ -791,27 +1831,79 @@
       "unlocked": true,
       "entranceStyle": "tag_team",
       "themeTrack": "theme_shadows",
-      "entranceColors": ["#6c5ce7", "#00cec9"],
+      "entranceColors": [
+        "#6c5ce7",
+        "#00cec9"
+      ],
       "pyroType": "frost_smoke",
       "signatureMove": "obsidian_slam",
       "signatureName": "Obsidian Powerslam",
       "finisherMove": "obsidian_spinebuster",
       "finisherName": "Obsidian Spinebuster",
-      "stats": { "power": 92, "speed": 82, "technical": 83, "stamina": 90, "toughness": 92, "charisma": 89 },
+      "stats": {
+        "power": 92,
+        "speed": 82,
+        "technical": 83,
+        "stamina": 90,
+        "toughness": 92,
+        "charisma": 89
+      },
       "appearance": {
         "ethnicity": "african",
         "muscle": 0.85,
-        "weight": 0.50,
-        "skinTone": [96, 62, 44],
+        "weight": 0.5,
+        "skinTone": [
+          96,
+          62,
+          44
+        ],
         "hairStyle": "bob_cut",
-        "hairColor": [18, 16, 20],
+        "hairColor": [
+          18,
+          16,
+          20
+        ],
         "facialHair": "none",
         "gearStyle": "female_armor",
-        "primaryColor": [26, 22, 42],
-        "secondaryColor": [98, 72, 220],
-        "accentColor": [20, 198, 192],
-        "tattoos": "arm_bands"
-      }
+        "primaryColor": [
+          26,
+          22,
+          42
+        ],
+        "secondaryColor": [
+          98,
+          72,
+          220
+        ],
+        "accentColor": [
+          20,
+          198,
+          192
+        ],
+        "tattoos": "arm_bands",
+        "faceMorphs": {
+          "headShape": "head-rectangular",
+          "jaw": 0.3,
+          "chin": 0.4,
+          "cheek": 0.68,
+          "nose": "nose-flaring-incr",
+          "noseAmt": 0.4,
+          "brow": -0.35,
+          "age": 0.1,
+          "eyeColor": [
+            50,
+            36,
+            26
+          ],
+          "scar": "none"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     },
     {
       "id": "elena-novak",
@@ -832,27 +1924,79 @@
       "unlockRequirement": "Win a Women's Division match or Tag Team match",
       "entranceStyle": "tag_team",
       "themeTrack": "theme_shadows",
-      "entranceColors": ["#6c5ce7", "#00cec9"],
+      "entranceColors": [
+        "#6c5ce7",
+        "#00cec9"
+      ],
       "pyroType": "frost_smoke",
       "signatureMove": "frost_neckbreaker",
       "signatureName": "Sub-Zero Neckbreaker",
       "finisherMove": "glacier_submission_lock",
       "finisherName": "Glacier Submission Lock",
-      "stats": { "power": 80, "speed": 88, "technical": 95, "stamina": 92, "toughness": 86, "charisma": 90 },
+      "stats": {
+        "power": 80,
+        "speed": 88,
+        "technical": 95,
+        "stamina": 92,
+        "toughness": 86,
+        "charisma": 90
+      },
       "appearance": {
         "ethnicity": "caucasian",
-        "muscle": 0.70,
+        "muscle": 0.7,
         "weight": 0.36,
-        "skinTone": [228, 188, 164],
+        "skinTone": [
+          228,
+          188,
+          164
+        ],
         "hairStyle": "ponytail",
-        "hairColor": [212, 218, 228],
+        "hairColor": [
+          212,
+          218,
+          228
+        ],
         "facialHair": "none",
         "gearStyle": "female_armor",
-        "primaryColor": [26, 22, 42],
-        "secondaryColor": [20, 198, 192],
-        "accentColor": [98, 72, 220],
-        "tattoos": "none"
-      }
+        "primaryColor": [
+          26,
+          22,
+          42
+        ],
+        "secondaryColor": [
+          20,
+          198,
+          192
+        ],
+        "accentColor": [
+          98,
+          72,
+          220
+        ],
+        "tattoos": "none",
+        "faceMorphs": {
+          "headShape": "head-invertedtriangular",
+          "jaw": -0.1,
+          "chin": 0.38,
+          "cheek": 0.85,
+          "nose": "nose-greek-incr",
+          "noseAmt": 0.45,
+          "brow": -0.25,
+          "age": 0.08,
+          "eyeColor": [
+            82,
+            134,
+            158
+          ],
+          "scar": "none"
+        }
+      },
+      "outfits": [
+        "default",
+        "ppv_grand_crown",
+        "street_hardcore",
+        "entrance_jacket"
+      ]
     }
   ],
   "officials": [
@@ -866,15 +2010,51 @@
         "ethnicity": "caucasian",
         "muscle": 0.45,
         "weight": 0.45,
-        "skinTone": [216, 170, 138],
+        "skinTone": [
+          216,
+          170,
+          138
+        ],
         "hairStyle": "short_parted",
-        "hairColor": [72, 68, 66],
+        "hairColor": [
+          72,
+          68,
+          66
+        ],
         "facialHair": "none",
         "gearStyle": "referee",
-        "primaryColor": [240, 240, 244],
-        "secondaryColor": [18, 18, 22],
-        "accentColor": [180, 180, 188],
-        "tattoos": "none"
+        "primaryColor": [
+          240,
+          240,
+          244
+        ],
+        "secondaryColor": [
+          18,
+          18,
+          22
+        ],
+        "accentColor": [
+          180,
+          180,
+          188
+        ],
+        "tattoos": "none",
+        "faceMorphs": {
+          "headShape": "head-oval",
+          "jaw": 0.35,
+          "chin": 0.55,
+          "cheek": 0.75,
+          "nose": "nose-greek-incr",
+          "noseAmt": 0.6,
+          "brow": -0.25,
+          "age": 0.2,
+          "eyeColor": [
+            62,
+            110,
+            88
+          ],
+          "scar": "none"
+        }
       }
     },
     {
@@ -885,17 +2065,53 @@
       "heightCm": 172,
       "appearance": {
         "ethnicity": "caucasian",
-        "muscle": 0.40,
+        "muscle": 0.4,
         "weight": 0.35,
-        "skinTone": [222, 176, 148],
+        "skinTone": [
+          222,
+          176,
+          148
+        ],
         "hairStyle": "long_wavy",
-        "hairColor": [62, 36, 24],
+        "hairColor": [
+          62,
+          36,
+          24
+        ],
         "facialHair": "none",
         "gearStyle": "formal_suit",
-        "primaryColor": [24, 24, 34],
-        "secondaryColor": [212, 175, 55],
-        "accentColor": [238, 238, 244],
-        "tattoos": "none"
+        "primaryColor": [
+          24,
+          24,
+          34
+        ],
+        "secondaryColor": [
+          212,
+          175,
+          55
+        ],
+        "accentColor": [
+          238,
+          238,
+          244
+        ],
+        "tattoos": "none",
+        "faceMorphs": {
+          "headShape": "head-oval",
+          "jaw": 0.35,
+          "chin": 0.55,
+          "cheek": 0.75,
+          "nose": "nose-greek-incr",
+          "noseAmt": 0.6,
+          "brow": -0.25,
+          "age": 0.2,
+          "eyeColor": [
+            62,
+            110,
+            88
+          ],
+          "scar": "none"
+        }
       }
     },
     {
@@ -906,17 +2122,53 @@
       "heightCm": 170,
       "appearance": {
         "ethnicity": "asian",
-        "muscle": 0.50,
-        "weight": 0.30,
-        "skinTone": [220, 182, 148],
+        "muscle": 0.5,
+        "weight": 0.3,
+        "skinTone": [
+          220,
+          182,
+          148
+        ],
         "hairStyle": "ponytail",
-        "hairColor": [22, 18, 24],
+        "hairColor": [
+          22,
+          18,
+          24
+        ],
         "facialHair": "none",
         "gearStyle": "female_athletic",
-        "primaryColor": [212, 175, 55],
-        "secondaryColor": [22, 22, 32],
-        "accentColor": [245, 245, 250],
-        "tattoos": "none"
+        "primaryColor": [
+          212,
+          175,
+          55
+        ],
+        "secondaryColor": [
+          22,
+          22,
+          32
+        ],
+        "accentColor": [
+          245,
+          245,
+          250
+        ],
+        "tattoos": "none",
+        "faceMorphs": {
+          "headShape": "head-oval",
+          "jaw": 0.35,
+          "chin": 0.55,
+          "cheek": 0.75,
+          "nose": "nose-greek-incr",
+          "noseAmt": 0.6,
+          "brow": -0.25,
+          "age": 0.2,
+          "eyeColor": [
+            62,
+            110,
+            88
+          ],
+          "scar": "none"
+        }
       }
     },
     {
@@ -927,17 +2179,167 @@
       "heightCm": 184,
       "appearance": {
         "ethnicity": "caucasian",
-        "muscle": 0.50,
+        "muscle": 0.5,
         "weight": 0.55,
-        "skinTone": [218, 172, 142],
+        "skinTone": [
+          218,
+          172,
+          142
+        ],
         "hairStyle": "slicked_back",
-        "hairColor": [46, 42, 40],
+        "hairColor": [
+          46,
+          42,
+          40
+        ],
         "facialHair": "stubble",
         "gearStyle": "formal_suit",
-        "primaryColor": [22, 26, 36],
-        "secondaryColor": [155, 24, 32],
-        "accentColor": [236, 236, 242],
-        "tattoos": "none"
+        "primaryColor": [
+          22,
+          26,
+          36
+        ],
+        "secondaryColor": [
+          155,
+          24,
+          32
+        ],
+        "accentColor": [
+          236,
+          236,
+          242
+        ],
+        "tattoos": "none",
+        "faceMorphs": {
+          "headShape": "head-oval",
+          "jaw": 0.35,
+          "chin": 0.55,
+          "cheek": 0.75,
+          "nose": "nose-greek-incr",
+          "noseAmt": 0.6,
+          "brow": -0.25,
+          "age": 0.2,
+          "eyeColor": [
+            62,
+            110,
+            88
+          ],
+          "scar": "none"
+        }
+      }
+    },
+    {
+      "id": "performer-stage-m",
+      "name": "Stage Performer M",
+      "role": "performer",
+      "gender": "male",
+      "heightCm": 182,
+      "appearance": {
+        "ethnicity": "african",
+        "muscle": 0.72,
+        "weight": 0.35,
+        "skinTone": [
+          120,
+          78,
+          54
+        ],
+        "hairStyle": "fade",
+        "hairColor": [
+          18,
+          16,
+          18
+        ],
+        "facialHair": "stubble",
+        "gearStyle": "tights",
+        "primaryColor": [
+          212,
+          175,
+          55
+        ],
+        "secondaryColor": [
+          22,
+          24,
+          34
+        ],
+        "accentColor": [
+          245,
+          245,
+          250
+        ],
+        "tattoos": "none",
+        "faceMorphs": {
+          "headShape": "head-oval",
+          "jaw": 0.45,
+          "chin": 0.4,
+          "cheek": 0.5,
+          "nose": "nose-flaring-incr",
+          "noseAmt": 0.35,
+          "brow": 0.1,
+          "age": 0.0,
+          "eyeColor": [
+            54,
+            38,
+            28
+          ],
+          "scar": "none"
+        }
+      }
+    },
+    {
+      "id": "security-guard",
+      "name": "Arena Security",
+      "role": "security",
+      "gender": "male",
+      "heightCm": 188,
+      "appearance": {
+        "ethnicity": "caucasian",
+        "muscle": 0.75,
+        "weight": 0.6,
+        "skinTone": [
+          210,
+          166,
+          136
+        ],
+        "hairStyle": "buzz",
+        "hairColor": [
+          36,
+          30,
+          26
+        ],
+        "facialHair": "stubble",
+        "gearStyle": "security",
+        "primaryColor": [
+          20,
+          24,
+          32
+        ],
+        "secondaryColor": [
+          212,
+          175,
+          55
+        ],
+        "accentColor": [
+          240,
+          240,
+          245
+        ],
+        "tattoos": "none",
+        "faceMorphs": {
+          "headShape": "head-rectangular",
+          "jaw": 0.75,
+          "chin": 0.6,
+          "cheek": 0.4,
+          "nose": "nose-hump-incr",
+          "noseAmt": 0.5,
+          "brow": -0.45,
+          "age": 0.25,
+          "eyeColor": [
+            66,
+            98,
+            126
+          ],
+          "scar": "cheek_right"
+        }
       }
     }
   ]

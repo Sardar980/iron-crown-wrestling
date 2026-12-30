@@ -1,6 +1,7 @@
 node_modules/
 dist/
 tools/mpfb_cache/
+tools/renders/
 android/.gradle/
 android/build/
 android/app/build/
@@ -8,3 +9,9 @@ android/app/build/
 .DS_Store
 tests/e2e/screenshots/
 assets-hd-pack/
+asset-packs/
+!asset-packs/manifest.json
+*.jks
+*.keystore
+keystore.properties
+android/keystore.properties

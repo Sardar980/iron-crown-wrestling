@@ -44,25 +44,22 @@ export class AISystem {
       switchTarget: false,
     };
 
-    if (isPracticeDummy || fighter.eliminated || !fighter.legal) {
-      return empty;
-    }
+    if (isPracticeDummy || fighter.eliminated || !fighter.legal) return empty;
 
     const cfg = DIFFICULTY_PARAMS[difficulty];
-    let timer = (this.decisionTimers.get(fighter.id) ?? 0) - dt;
+    const timer = (this.decisionTimers.get(fighter.id) ?? 0) - dt;
+    this.decisionTimers.set(fighter.id, timer);
     const target = this.pickTarget(fighter, allFighters);
     if (!target) return empty;
 
-    // 1. Kickout / Submission Escape mashing if pinned or trapped
     if (fighter.state === 'pinned' || fighter.state === 'submission_trapped') {
-      if (Math.random() < (0.16 + cfg.aggression * 0.22)) {
+      if (Math.random() < 0.16 + cfg.aggression * 0.22) {
         empty.strike = true;
         empty.reverse = true;
       }
       return empty;
     }
 
-    // 2. Reversal reaction when target is attacking us in reversal window
     if (
       target.activeMove &&
       target.actionTargetId === fighter.id &&
@@ -79,7 +76,6 @@ export class AISystem {
       }
     }
 
-    // 3. Ladder Match objective: climb central ladder if opponent is downed
     if (rules.ladderObjective) {
       if (fighter.climbingLadderId) {
         empty.moveZ = -1;
@@ -91,9 +87,8 @@ export class AISystem {
         const dx = ladder.position.x - fighter.x;
         const dz = ladder.position.z - fighter.z;
         const dist = Math.hypot(dx, dz);
-        if (dist < 1.15) {
-          empty.contextAction = true;
-        } else {
+        if (dist < 1.15) empty.contextAction = true;
+        else {
           empty.moveX = dx / dist;
           empty.moveZ = dz / dist;
           empty.sprint = true;
@@ -102,27 +97,32 @@ export class AISystem {
       }
     }
 
-    // 4. Steel Cage escape objective if opponent is downed & fighter healthy
     if (rules.cageEscape && fighter.climbingCage) {
       empty.moveZ = -1;
       empty.contextAction = true;
       return empty;
     }
 
-    // 5. Tag Team logic: if low health and partner is fresher, move toward corner and tag
-    if (rules.tagTeamRules && fighter.hp < 32 && fighter.inRing) {
-      const partner = allFighters.find(
-        (f) => f.team === fighter.team && f.id !== fighter.id && !f.eliminated && f.hp > fighter.hp + 20
+    // 2v2 / 3v3 Hot Tag logic when injured
+    if (rules.tagTeamRules && fighter.hp < 36 && fighter.inRing) {
+      const freshPartner = allFighters.find(
+        (f) => f.team === fighter.team && f.id !== fighter.id && !f.eliminated && f.hp > fighter.hp + 18
       );
-      if (partner && Math.hypot(partner.x - fighter.x, partner.z - fighter.z) < 2.2) {
-        empty.switchTarget = true;
-        return empty;
+      if (freshPartner) {
+        const pd = Math.hypot(freshPartner.x - fighter.x, freshPartner.z - fighter.z);
+        if (pd < 2.4) {
+          empty.switchTarget = true;
+          return empty;
+        } else if (fighter.hp < 26) {
+          empty.moveX = (freshPartner.x - fighter.x) / pd;
+          empty.moveZ = (freshPartner.z - fighter.z) / pd;
+          empty.sprint = true;
+          return empty;
+        }
       }
     }
 
-    // 6. Move to match target's ring/ringside zone
     if (fighter.inRing !== target.inRing && !rules.cageEscape) {
-      // Head toward ring edge to enter/exit
       const targetEdgeX = Math.sign(fighter.x || 1) * 3.1;
       const dx = targetEdgeX - fighter.x;
       const dz = -fighter.z * 0.25;
@@ -141,7 +141,6 @@ export class AISystem {
     const nx = dist > 0.01 ? dx / dist : 0;
     const nz = dist > 0.01 ? dz / dist : 1;
 
-    // 7. Downed opponent: attempt Pinfall or Submission or Taunt
     if (target.state === 'downed') {
       if (dist > 1.3) {
         empty.moveX = nx;
@@ -149,32 +148,30 @@ export class AISystem {
         empty.sprint = dist > 2.4;
       } else if (timer <= 0) {
         this.decisionTimers.set(fighter.id, cfg.reactionSec * 2.2);
-        if (rules.pinfall && target.hp < 34 && (fighter.inRing || rules.fallsCountAnywhere)) {
-          empty.pin = true;
-        } else if (rules.submission && target.hp < 42) {
-          empty.pin = true;
-        } else if (fighter.momentum < 80 && Math.random() < 0.35) {
-          empty.taunt = true;
-        } else {
-          empty.heavyStrike = true;
-        }
+        if (rules.pinfall && target.hp < 34 && (fighter.inRing || rules.fallsCountAnywhere)) empty.pin = true;
+        else if (rules.submission && target.hp < 42) empty.pin = true;
+        else if (fighter.momentum < 80 && Math.random() < 0.35) empty.taunt = true;
+        else empty.heavyStrike = true;
       }
       return empty;
     }
 
-    // 8. Weapon pickup in No-DQ / Tables / Hell Cell matches
-    if (!rules.disqualification && !fighter.heldWeaponId && timer <= 0 && Math.random() < 0.14) {
-      const nearChair = weapons.find(
-        (w) => w.type === 'chair' && !w.broken && w.heldById === null && w.inRing === fighter.inRing && Math.hypot(w.position.x - fighter.x, w.position.z - fighter.z) < 1.5
+    if (!rules.disqualification && !fighter.heldWeaponId && timer <= 0 && Math.random() < 0.16) {
+      const nearW = weapons.find(
+        (w) =>
+          (w.type === 'chair' || w.type === 'kendo_stick' || w.type === 'sledgehammer') &&
+          !w.broken &&
+          w.heldById === null &&
+          w.inRing === fighter.inRing &&
+          Math.hypot(w.position.x - fighter.x, w.position.z - fighter.z) < 1.65
       );
-      if (nearChair) {
+      if (nearW) {
         this.decisionTimers.set(fighter.id, cfg.reactionSec);
         empty.contextAction = true;
         return empty;
       }
     }
 
-    // 9. Approach & Combat Decision by Wrestling Style
     const style = fighter.profile.style;
     const preferredRange = style === 'High-Flyer' ? 1.85 : style === 'Powerhouse' ? 1.45 : 1.55;
 
@@ -182,13 +179,11 @@ export class AISystem {
       empty.moveX = nx;
       empty.moveZ = nz;
       empty.sprint = dist > 3.1 && fighter.stamina > 28;
-      // Running attack on approach
       if (dist < 2.2 && empty.sprint && timer <= 0 && Math.random() < cfg.aggression * 0.45) {
         this.decisionTimers.set(fighter.id, cfg.reactionSec * 1.5);
         empty.strike = true;
       }
     } else {
-      // Close-quarters combat
       let strafe = this.strafeDirs.get(fighter.id) ?? 1;
       if (Math.random() < 0.03) {
         strafe = -strafe;
@@ -200,14 +195,10 @@ export class AISystem {
       if (timer <= 0) {
         this.decisionTimers.set(fighter.id, cfg.reactionSec * (0.9 + Math.random() * 0.8));
         const roll = Math.random();
-
-        if (fighter.momentum >= 100 && dist < 2.3 && roll < 0.78) {
-          empty.finisher = true;
-        } else if (fighter.momentum >= 75 && dist < 2.0 && roll < 0.42) {
-          empty.finisher = true; // triggers signature
-        } else if (fighter.heldWeaponId && roll < 0.72) {
-          empty.strike = true;
-        } else if (roll < cfg.aggression) {
+        if (fighter.momentum >= 100 && dist < 2.3 && roll < 0.78) empty.finisher = true;
+        else if (fighter.momentum >= 75 && dist < 2.0 && roll < 0.42) empty.finisher = true;
+        else if (fighter.heldWeaponId && roll < 0.75) empty.strike = true;
+        else if (roll < cfg.aggression) {
           if (style === 'Powerhouse') {
             if (roll < 0.45) empty.grapple = true;
             else if (roll < 0.72) empty.heavyStrike = true;
@@ -236,8 +227,7 @@ export class AISystem {
     let best: WrestlerFighter | null = null;
     let bestDist = Infinity;
     for (const f of all) {
-      if (f.id === me.id || f.eliminated || !f.legal) continue;
-      if (f.team === me.team) continue;
+      if (f.id === me.id || f.eliminated || !f.legal || f.team === me.team) continue;
       const d = Math.hypot(f.x - me.x, f.z - me.z);
       if (d < bestDist) {
         bestDist = d;

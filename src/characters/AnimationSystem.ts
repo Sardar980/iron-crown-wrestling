@@ -25,9 +25,12 @@ export type AnimClipName =
   | 'grapple_irish_whip'
   | 'finisher_powerbomb'
   | 'finisher_spear'
+  | 'double_team_slam'
   | 'submission_apply'
   | 'submission_trapped'
   | 'weapon_swing'
+  | 'kendo_swing'
+  | 'sledgehammer_swing'
   | 'weapon_carry'
   | 'ladder_climb'
   | 'cage_climb'
@@ -46,6 +49,8 @@ export type AnimClipName =
   | 'taunt'
   | 'victory'
   | 'ref_count'
+  | 'ref_slide_count'
+  | 'ref_raise_hand'
   | 'entrance_champion'
   | 'entrance_heavyweight'
   | 'entrance_high_energy'
@@ -53,7 +58,8 @@ export type AnimClipName =
   | 'entrance_female'
   | 'entrance_tag'
   | 'entrance_pose'
-  | 'stage_dance';
+  | 'stage_dance'
+  | 'cheerleader_routine';
 
 interface BonePose {
   rx?: number;
@@ -75,26 +81,49 @@ function smooth(t: number): number {
 }
 
 /**
- * 23-bone procedural skeletal animation blender for MakeHuman game_engine rigs.
- * Bind pose is upright Y-up, facing +Z, A-pose arms (~45 deg downward).
+ * 29-bone procedural skeletal animation blender (23 body + 6 hand/finger grip bones)
+ * for MakeHuman game_engine rigs. Includes fist clenching, grapple grips, kendo/sledgehammer
+ * swings, sliding referee pinfall, cheerleader pompom choreography, and 6 entrance styles.
  */
 export class AnimationSystem {
   public applyPose(
     char: CharacterInstance,
     clip: AnimClipName,
     timeSec: number,
-    clipProgress: number, // 0..1 for finite action clips
+    clipProgress: number,
     blendRate: number,
     isFemale = false
   ): void {
     const pose = this.evaluateClip(clip, timeSec, Math.max(0, Math.min(1, clipProgress)), isFemale);
     const alpha = Math.min(1, Math.max(0.08, blendRate));
 
+    // Automatic closed fist / grapple grip finger curl on combat poses
+    const clench =
+      clip.startsWith('strike_') ||
+      clip.startsWith('grapple_') ||
+      clip.startsWith('finisher_') ||
+      clip === 'block' ||
+      clip === 'idle' ||
+      clip === 'weapon_swing' ||
+      clip === 'kendo_swing' ||
+      clip === 'sledgehammer_swing' ||
+      clip === 'weapon_carry'
+        ? 0.95
+        : clip === 'taunt' || clip === 'victory'
+          ? 0.72
+          : 0.25;
+
     for (const [boneName, bone] of Object.entries(char.bones)) {
-      const target = pose[boneName];
-      const tx = target?.rx ?? 0;
-      const ty = target?.ry ?? 0;
-      const tz = target?.rz ?? 0;
+      let tx = pose[boneName]?.rx ?? 0;
+      let ty = pose[boneName]?.ry ?? 0;
+      let tz = pose[boneName]?.rz ?? 0;
+
+      // Drive the 6 articulated hand/finger grip bones
+      if (boneName.startsWith('index_01') || boneName.startsWith('middle_01')) {
+        tz += (boneName.endsWith('_l') ? -1 : 1) * clench * 0.85;
+      } else if (boneName.startsWith('thumb_01')) {
+        ty += (boneName.endsWith('_l') ? 1 : -1) * clench * 0.45;
+      }
 
       bone.rotation.x = lerp(bone.rotation.x, tx, alpha);
       bone.rotation.y = lerp(bone.rotation.y, ty, alpha);
@@ -102,8 +131,8 @@ export class AnimationSystem {
 
       const basePos = char.baseBonePos[boneName];
       if (basePos) {
-        const targetY = basePos.y + (target?.dy ?? 0);
-        const targetZ = basePos.z + (target?.dz ?? 0);
+        const targetY = basePos.y + (pose[boneName]?.dy ?? 0);
+        const targetZ = basePos.z + (pose[boneName]?.dz ?? 0);
         bone.position.y = lerp(bone.position.y, targetY, alpha);
         bone.position.z = lerp(bone.position.z, targetZ, alpha);
       }
@@ -111,9 +140,6 @@ export class AnimationSystem {
   }
 
   private evaluateClip(clip: AnimClipName, t: number, p: number, isFemale: boolean): PoseFrame {
-    // Athletic wrestling guard baseline (MakeHuman bind pose has arms at ~45 deg A-pose;
-    // upperarm_l: -Z lowers arm toward torso, +Y brings arm forward across chest;
-    // lowerarm_l: +Y bends elbow forward/inward naturally!)
     const guard: PoseFrame = {
       pelvis: { dy: -0.04, rx: 0.06, ry: -0.10 },
       spine_01: { rx: 0.06 },
@@ -208,10 +234,8 @@ export class AnimationSystem {
           ...guard,
           pelvis: { dy: -0.06, rx: 0.12, ry: -0.25 + thrust * 0.65, dz: thrust * 0.16 },
           spine_02: { rx: 0.08, ry: thrust * 0.42 },
-          upperarm_r: { rx: lerp(-0.8, -1.52, thrust), rz: lerp(0.4, 0.1, thrust), ry: -0.1 },
-          lowerarm_r: { rx: lerp(-1.25, -0.15, thrust) },
-          upperarm_l: { rx: -0.6, rz: -0.45 },
-          lowerarm_l: { rx: -1.2 },
+          upperarm_r: { rx: lerp(-0.5, -1.42, thrust), ry: -0.25, rz: lerp(0.5, 0.1, thrust) },
+          lowerarm_r: { ry: lerp(-1.0, -0.15, thrust) },
         };
       }
 
@@ -221,8 +245,8 @@ export class AnimationSystem {
           ...guard,
           pelvis: { dy: -0.06, rx: 0.14, ry: 0.35 - swing * 0.95, dz: swing * 0.2 },
           spine_02: { ry: -swing * 0.52 },
-          upperarm_r: { rx: -1.35, rz: 0.72 - swing * 0.55, ry: -swing * 0.6 },
-          lowerarm_r: { rx: -1.55, rz: -0.45 },
+          upperarm_r: { rx: -1.25, ry: -swing * 0.75, rz: 0.55 - swing * 0.4 },
+          lowerarm_r: { ry: -1.45 },
         };
       }
 
@@ -231,10 +255,8 @@ export class AnimationSystem {
         return {
           pelvis: { dy: -0.04, rx: -0.18 * k, ry: -0.42 * k, rz: 0.22 * k },
           spine_02: { rx: -0.12 * k, ry: 0.30 * k },
-          upperarm_l: { rx: -0.6, rz: -0.25 },
-          lowerarm_l: { rx: -1.0 },
-          upperarm_r: { rx: -0.4, rz: 0.35 },
-          lowerarm_r: { rx: -0.9 },
+          upperarm_l: { rx: -0.4, ry: 0.4, rz: -0.4 },
+          upperarm_r: { rx: -0.4, ry: -0.4, rz: 0.4 },
           thigh_r: { rx: -1.42 * k, rz: -0.25 * k },
           calf_r: { rx: lerp(0.95, 0.08, k) },
           thigh_l: { rx: -0.12 },
@@ -247,8 +269,8 @@ export class AnimationSystem {
         return {
           pelvis: { dy: 0.18 * k, rx: -0.12 * k, dz: 0.22 * k },
           spine_02: { rx: 0.18 * k },
-          upperarm_l: { rx: -0.9, rz: -0.35 },
-          upperarm_r: { rx: -0.9, rz: 0.35 },
+          upperarm_l: { rx: -0.6, ry: 0.45, rz: -0.4 },
+          upperarm_r: { rx: -0.6, ry: -0.45, rz: 0.4 },
           thigh_r: { rx: -1.35 * k },
           calf_r: { rx: 1.45 * k },
           thigh_l: { rx: 0.28 * k },
@@ -262,8 +284,8 @@ export class AnimationSystem {
         return {
           pelvis: { dy: -0.08 + s * 0.14, rx: 0.25 * s, ry: -0.4 + s * 0.9, dz: s * 0.32 },
           spine_02: { rx: 0.12, ry: s * 0.45 },
-          upperarm_r: { rx: -1.45 * s - 0.2, rz: 0.85 * s, ry: -0.35 * s },
-          lowerarm_r: { rx: -0.22 },
+          upperarm_r: { rx: -1.45 * s - 0.2, ry: -0.4 * s, rz: 0.65 * s },
+          lowerarm_r: { ry: -0.2 },
           upperarm_l: { rx: -0.4, rz: -0.5 },
           thigh_l: { rx: -0.45 * s },
           calf_l: { rx: 0.45 * s },
@@ -291,10 +313,8 @@ export class AnimationSystem {
         return {
           pelvis: { dy: 1.05 * air, rx: 1.25 * air, dz: 0.42 * air },
           spine_02: { rx: -0.25 * air },
-          upperarm_l: { rx: -0.8, rz: 0.9 * air },
-          lowerarm_l: { rx: -1.2 * air },
-          upperarm_r: { rx: -1.3 * air, rz: -0.8 * air },
-          lowerarm_r: { rx: -1.45 * air },
+          upperarm_l: { rx: -0.6, rz: 0.9 * air },
+          upperarm_r: { rx: -1.1 * air, rz: -0.8 * air },
           thigh_l: { rx: 0.25 * air },
           calf_l: { rx: 0.65 * air },
           thigh_r: { rx: 0.25 * air },
@@ -303,16 +323,17 @@ export class AnimationSystem {
       }
 
       case 'grapple_bodyslam':
-      case 'grapple_spinebuster': {
+      case 'grapple_spinebuster':
+      case 'double_team_slam': {
         const lift = p < 0.55 ? smooth(p / 0.55) : 1 - smooth((p - 0.55) / 0.45);
         const slam = p > 0.55 ? smooth((p - 0.55) / 0.35) : 0;
         return {
-          pelvis: { dy: -0.14 + lift * 0.18 - slam * 0.26, rx: 0.18 + slam * 0.52, ry: lift * 0.4 - slam * 0.35 },
+          pelvis: { dy: -0.14 + lift * 0.22 - slam * 0.28, rx: 0.18 + slam * 0.55, ry: lift * 0.4 - slam * 0.35 },
           spine_02: { rx: -0.15 * lift + 0.35 * slam },
-          upperarm_l: { rx: -1.3 - lift * 0.55 + slam * 0.7, rz: -0.25 },
-          lowerarm_l: { rx: -0.95 },
-          upperarm_r: { rx: -1.3 - lift * 0.55 + slam * 0.7, rz: 0.25 },
-          lowerarm_r: { rx: -0.95 },
+          upperarm_l: { rx: -1.1 - lift * 0.65 + slam * 0.7, ry: 0.45, rz: -0.25 },
+          lowerarm_l: { ry: 0.85 },
+          upperarm_r: { rx: -1.1 - lift * 0.65 + slam * 0.7, ry: -0.45, rz: 0.25 },
+          lowerarm_r: { ry: -0.85 },
           thigh_l: { rx: -0.45 - slam * 0.4 },
           calf_l: { rx: 0.55 + slam * 0.45 },
           thigh_r: { rx: -0.35 - slam * 0.3 },
@@ -329,10 +350,10 @@ export class AnimationSystem {
           spine_01: { rx: -0.35 * arch - 0.25 * bridge },
           spine_02: { rx: -0.35 * arch },
           head: { rx: -0.28 * arch },
-          upperarm_l: { rx: -1.5 * arch, rz: -0.18 },
-          lowerarm_l: { rx: -1.1 },
-          upperarm_r: { rx: -1.5 * arch, rz: 0.18 },
-          lowerarm_r: { rx: -1.1 },
+          upperarm_l: { rx: -1.4 * arch, ry: 0.4, rz: -0.18 },
+          lowerarm_l: { ry: 0.9 },
+          upperarm_r: { rx: -1.4 * arch, ry: -0.4, rz: 0.18 },
+          lowerarm_r: { ry: -0.9 },
           thigh_l: { rx: -0.35 + bridge * 0.5 },
           calf_l: { rx: 0.45 + bridge * 0.55 },
           thigh_r: { rx: -0.35 + bridge * 0.5 },
@@ -347,10 +368,10 @@ export class AnimationSystem {
         return {
           pelvis: { dy: -0.12 + lift * 0.12 - drop * 0.48, rx: 0.12 - lift * 0.22 + drop * 0.68 },
           spine_02: { rx: -0.22 * lift + 0.48 * drop },
-          upperarm_l: { rx: -1.9 * lift + 1.35 * drop, rz: 0.35 * lift - 0.5 * drop },
-          lowerarm_l: { rx: -0.55 },
-          upperarm_r: { rx: -1.9 * lift + 1.35 * drop, rz: -0.35 * lift + 0.5 * drop },
-          lowerarm_r: { rx: -0.55 },
+          upperarm_l: { rx: -1.8 * lift + 1.35 * drop, ry: 0.35, rz: 0.3 * lift - 0.5 * drop },
+          lowerarm_l: { ry: 0.5 },
+          upperarm_r: { rx: -1.8 * lift + 1.35 * drop, ry: -0.35, rz: -0.3 * lift + 0.5 * drop },
+          lowerarm_r: { ry: -0.5 },
           thigh_l: { rx: -0.35 - drop * 0.65 },
           calf_l: { rx: 0.42 + drop * 0.72 },
           thigh_r: { rx: -0.35 - drop * 0.65 },
@@ -364,9 +385,8 @@ export class AnimationSystem {
         return {
           pelvis: { dy: -0.05 + rise * 0.08 - slam * 0.25, rx: slam * 0.42, ry: -0.25 + slam * 0.4 },
           spine_02: { rx: -0.15 * rise + 0.35 * slam },
-          upperarm_r: { rx: -2.25 * rise + 1.65 * slam, rz: -0.18 },
-          lowerarm_r: { rx: -0.25 },
-          upperarm_l: { rx: -0.5, rz: -0.45 },
+          upperarm_r: { rx: -2.15 * rise + 1.65 * slam, rz: -0.18 },
+          upperarm_l: { rx: -0.45, rz: -0.45 },
           thigh_l: { rx: -0.2 - slam * 0.45 },
           calf_l: { rx: 0.25 + slam * 0.55 },
           thigh_r: { rx: 0.15 - slam * 0.35 },
@@ -380,10 +400,10 @@ export class AnimationSystem {
         return {
           pelvis: { dy: -0.08 - drop * 0.58, rx: -1.15 * drop, ry: 0.35 * drop },
           spine_02: { rx: 0.25 * (1 - drop) },
-          upperarm_l: { rx: -1.25, rz: -0.2 },
-          lowerarm_l: { rx: -1.3 },
-          upperarm_r: { rx: -1.25, rz: 0.2 },
-          lowerarm_r: { rx: -1.3 },
+          upperarm_l: { rx: -1.0, ry: 0.6, rz: -0.2 },
+          lowerarm_l: { ry: 1.0 },
+          upperarm_r: { rx: -1.0, ry: -0.6, rz: 0.2 },
+          lowerarm_r: { ry: -1.0 },
           thigh_l: { rx: -0.35 * drop },
           calf_l: { rx: 0.25 },
           thigh_r: { rx: -0.25 * drop },
@@ -397,8 +417,8 @@ export class AnimationSystem {
           ...guard,
           pelvis: { dy: -0.06, ry: -0.45 + whip * 1.15 },
           spine_02: { ry: whip * 0.55 },
-          upperarm_l: { rx: -1.15, rz: -0.25 + whip * 0.4 },
-          upperarm_r: { rx: -1.15, rz: 0.25 + whip * 0.4 },
+          upperarm_l: { rx: -1.0, ry: 0.3, rz: -0.25 + whip * 0.4 },
+          upperarm_r: { rx: -1.0, ry: -0.3, rz: 0.25 + whip * 0.4 },
         };
       }
 
@@ -408,10 +428,8 @@ export class AnimationSystem {
           pelvis: { dy: -0.28 * charge, rx: 1.05 * charge, dz: 0.48 * charge },
           spine_02: { rx: 0.28 * charge },
           head: { rx: -0.35 * charge },
-          upperarm_l: { rx: -1.15 * charge, rz: -0.3 },
-          lowerarm_l: { rx: -0.95 },
-          upperarm_r: { rx: -1.15 * charge, rz: 0.3 },
-          lowerarm_r: { rx: -0.95 },
+          upperarm_l: { rx: -1.0 * charge, ry: 0.45, rz: -0.3 },
+          upperarm_r: { rx: -1.0 * charge, ry: -0.45, rz: 0.3 },
           thigh_l: { rx: 0.55 * charge },
           calf_l: { rx: 0.45 * charge },
           thigh_r: { rx: -0.35 * charge },
@@ -422,22 +440,35 @@ export class AnimationSystem {
       case 'weapon_carry': {
         return {
           ...guard,
-          upperarm_r: { rx: -1.05, rz: 0.35 },
-          lowerarm_r: { rx: -0.85 },
-          upperarm_l: { rx: -0.95, rz: -0.35 },
-          lowerarm_l: { rx: -0.85 },
+          upperarm_r: { rx: -0.95, ry: -0.35, rz: 0.35 },
+          lowerarm_r: { ry: -0.75 },
+          upperarm_l: { rx: -0.85, ry: 0.35, rz: -0.35 },
+          lowerarm_l: { ry: 0.75 },
         };
       }
 
-      case 'weapon_swing': {
+      case 'weapon_swing':
+      case 'sledgehammer_swing': {
+        const sw = Math.sin(p * Math.PI);
+        const heavy = clip === 'sledgehammer_swing' ? 1.25 : 1.0;
+        return {
+          pelvis: { dy: -0.06, rx: 0.16 * heavy, ry: -0.55 + sw * 1.25, dz: sw * 0.24 },
+          spine_02: { ry: sw * 0.58 },
+          upperarm_l: { rx: -1.9 * heavy + sw * 1.65, ry: 0.3, rz: -0.15 },
+          lowerarm_l: { ry: 0.45 },
+          upperarm_r: { rx: -1.9 * heavy + sw * 1.65, ry: -0.3, rz: 0.15 },
+          lowerarm_r: { ry: -0.45 },
+        };
+      }
+
+      case 'kendo_swing': {
         const sw = Math.sin(p * Math.PI);
         return {
-          pelvis: { dy: -0.06, rx: 0.14, ry: -0.55 + sw * 1.15, dz: sw * 0.2 },
-          spine_02: { ry: sw * 0.55 },
-          upperarm_l: { rx: -1.9 + sw * 1.55, rz: -0.15 },
-          lowerarm_l: { rx: -0.4 },
-          upperarm_r: { rx: -1.9 + sw * 1.55, rz: 0.15 },
-          lowerarm_r: { rx: -0.4 },
+          ...guard,
+          pelvis: { dy: -0.05, rx: 0.10, ry: -0.75 + sw * 1.5, dz: sw * 0.22 },
+          spine_02: { ry: sw * 0.7 },
+          upperarm_r: { rx: -1.25, ry: -0.8 + sw * 1.6, rz: 0.35 },
+          lowerarm_r: { ry: -0.35 },
         };
       }
 
@@ -446,10 +477,10 @@ export class AnimationSystem {
         const cl = Math.sin(t * 7.2);
         return {
           pelvis: { dy: 0.05, rx: 0.08 },
-          upperarm_l: { rx: -2.1 + cl * 0.45, rz: 0.15 },
-          lowerarm_l: { rx: -0.75 - cl * 0.3 },
-          upperarm_r: { rx: -2.1 - cl * 0.45, rz: -0.15 },
-          lowerarm_r: { rx: -0.75 + cl * 0.3 },
+          upperarm_l: { rx: -2.0 + cl * 0.45, rz: 0.15 },
+          lowerarm_l: { ry: 0.55 },
+          upperarm_r: { rx: -2.0 - cl * 0.45, rz: -0.15 },
+          lowerarm_r: { ry: -0.55 },
           thigh_l: { rx: -0.65 - cl * 0.42 },
           calf_l: { rx: 0.85 + cl * 0.38 },
           thigh_r: { rx: -0.65 + cl * 0.42 },
@@ -462,10 +493,10 @@ export class AnimationSystem {
         return {
           pelvis: { dy: -0.52, rx: 0.45, ry: strain },
           spine_02: { rx: 0.32 + strain },
-          upperarm_l: { rx: -1.35, rz: -0.25 },
-          lowerarm_l: { rx: -1.45 },
-          upperarm_r: { rx: -1.35, rz: 0.25 },
-          lowerarm_r: { rx: -1.45 },
+          upperarm_l: { rx: -1.2, ry: 0.55, rz: -0.25 },
+          lowerarm_l: { ry: 1.1 },
+          upperarm_r: { rx: -1.2, ry: -0.55, rz: 0.25 },
+          lowerarm_r: { ry: -1.1 },
           thigh_l: { rx: -0.95, rz: 0.35 },
           calf_l: { rx: 1.55 },
           thigh_r: { rx: -0.95, rz: -0.35 },
@@ -492,10 +523,8 @@ export class AnimationSystem {
         return {
           pelvis: { dy: -0.62, rx: 1.15 },
           spine_02: { rx: 0.25 },
-          upperarm_l: { rx: -1.1, rz: -0.25 },
-          lowerarm_l: { rx: -0.9 },
-          upperarm_r: { rx: -1.1, rz: 0.25 },
-          lowerarm_r: { rx: -0.9 },
+          upperarm_l: { rx: -1.0, ry: 0.4, rz: -0.25 },
+          upperarm_r: { rx: -1.0, ry: -0.4, rz: 0.25 },
           thigh_l: { rx: -0.75, rz: 0.28 },
           calf_l: { rx: 1.25 },
           thigh_r: { rx: -0.65, rz: -0.28 },
@@ -511,9 +540,7 @@ export class AnimationSystem {
           spine_02: { rx: 0.05 + breathe },
           head: { rx: 0.15, ry: 0.18 },
           upperarm_l: { rx: -0.15, rz: 0.45 },
-          lowerarm_l: { rx: -0.25 },
           upperarm_r: { rx: -0.15, rz: -0.45 },
-          lowerarm_r: { rx: -0.25 },
           thigh_l: { rx: -0.08, rz: 0.12 },
           calf_l: { rx: 0.16 },
           thigh_r: { rx: -0.08, rz: -0.12 },
@@ -526,8 +553,8 @@ export class AnimationSystem {
         return {
           pelvis: { dy: -0.78 + k * 0.22, rx: -1.48 + k * 0.55, rz: k * 0.35 },
           spine_02: { rx: k * 0.45 },
-          upperarm_l: { rx: -1.4 * k, rz: 0.7 * k },
-          upperarm_r: { rx: -1.4 * k, rz: -0.7 * k },
+          upperarm_l: { rx: -1.2 * k, rz: 0.7 * k },
+          upperarm_r: { rx: -1.2 * k, rz: -0.7 * k },
           thigh_l: { rx: -0.65 * k },
           calf_l: { rx: 0.8 * k },
         };
@@ -567,8 +594,6 @@ export class AnimationSystem {
           pelvis: { dy: -0.06, rx: -0.22 * s, ry: 0.25 * s, dz: -0.18 * s },
           spine_02: { rx: -0.28 * s },
           head: { rx: -0.38 * s, ry: 0.3 * s },
-          upperarm_l: { rx: -0.3, rz: 0.35 * s },
-          upperarm_r: { rx: -0.3, rz: -0.35 * s },
         };
       }
 
@@ -578,8 +603,8 @@ export class AnimationSystem {
           ...guard,
           pelvis: { dy: -0.12 * s, ry: 0.85 * s },
           spine_02: { ry: -0.4 * s },
-          upperarm_l: { rx: -1.35 * s, rz: 0.35 },
-          upperarm_r: { rx: -1.35 * s, rz: -0.35 },
+          upperarm_l: { rx: -1.15 * s, ry: 0.45, rz: 0.25 },
+          upperarm_r: { rx: -1.15 * s, ry: -0.45, rz: -0.25 },
         };
       }
 
@@ -612,13 +637,14 @@ export class AnimationSystem {
         };
       }
 
-      case 'ref_count': {
-        const slap = Math.abs(Math.sin(t * 4.5));
+      case 'ref_count':
+      case 'ref_slide_count': {
+        const slap = Math.abs(Math.sin(t * 4.8));
+        const slideBias = clip === 'ref_slide_count' ? 0.22 : 0;
         return {
-          pelvis: { dy: -0.58, rx: 0.95 },
+          pelvis: { dy: -0.62, rx: 1.08 + slideBias, dz: slideBias * 0.5 },
           spine_02: { rx: 0.32 },
-          upperarm_r: { rx: -1.65 + slap * 1.15, rz: -0.15 },
-          lowerarm_r: { rx: -0.25 },
+          upperarm_r: { rx: -1.65 + slap * 1.25, rz: -0.15 },
           upperarm_l: { rx: -0.85, rz: -0.35 },
           thigh_l: { rx: -1.05, rz: 0.28 },
           calf_l: { rx: 1.65 },
@@ -627,17 +653,25 @@ export class AnimationSystem {
         };
       }
 
-      // === 6 DISTINCT WRESTLER ENTRANCE STYLES ===
+      case 'ref_raise_hand': {
+        return {
+          pelvis: { dy: 0, rx: 0 },
+          upperarm_r: { rx: -0.2, rz: -1.85 },
+          lowerarm_r: { ry: -0.35 },
+          upperarm_l: { rx: -0.15, rz: -0.65 },
+        };
+      }
+
       case 'entrance_champion': {
         const cyc = Math.sin(t * 4.8);
         return {
           pelvis: { dy: 0.0, rx: -0.04, ry: cyc * 0.06 },
           spine_02: { rx: -0.08, ry: -cyc * 0.05 },
           head: { rx: -0.08, ry: Math.sin(t * 1.6) * 0.25 },
-          upperarm_l: { rx: -0.25, rz: -0.45 },
-          lowerarm_l: { rx: -0.65 },
-          upperarm_r: { rx: -0.35, rz: -0.95 + Math.sin(t * 2.4) * 0.25 },
-          lowerarm_r: { rx: -0.45 },
+          upperarm_l: { rx: -0.25, ry: 0.2, rz: -0.55 },
+          lowerarm_l: { ry: 0.45 },
+          upperarm_r: { rx: -0.35, ry: -0.2, rz: -1.1 + Math.sin(t * 2.4) * 0.25 },
+          lowerarm_r: { ry: -0.45 },
           thigh_l: { rx: -cyc * 0.32 },
           calf_l: { rx: Math.max(0.05, cyc * 0.42 + 0.12) },
           thigh_r: { rx: cyc * 0.32 },
@@ -650,11 +684,10 @@ export class AnimationSystem {
         return {
           pelvis: { dy: -0.04, rx: 0.10, ry: cyc * 0.12, rz: cyc * 0.05 },
           spine_02: { rx: 0.10 },
-          head: { rx: 0.05 },
-          upperarm_l: { rx: cyc * 0.28 - 0.15, rz: -0.32 },
-          lowerarm_l: { rx: -0.55 },
-          upperarm_r: { rx: -cyc * 0.28 - 0.15, rz: 0.32 },
-          lowerarm_r: { rx: -0.55 },
+          upperarm_l: { rx: cyc * 0.28, ry: 0.15, rz: -0.52 },
+          lowerarm_l: { ry: 0.4 },
+          upperarm_r: { rx: -cyc * 0.28, ry: -0.15, rz: 0.52 },
+          lowerarm_r: { ry: -0.4 },
           thigh_l: { rx: -cyc * 0.36, rz: 0.08 },
           calf_l: { rx: Math.max(0.06, cyc * 0.45 + 0.14) },
           thigh_r: { rx: cyc * 0.36, rz: -0.08 },
@@ -668,10 +701,10 @@ export class AnimationSystem {
         return {
           pelvis: { dy: hop, rx: 0.14, ry: cyc * 0.18 },
           spine_02: { ry: -cyc * 0.15 },
-          upperarm_l: { rx: -0.45, rz: 0.95 + cyc * 0.35 },
-          lowerarm_l: { rx: -0.55 },
-          upperarm_r: { rx: -0.45, rz: -0.95 - cyc * 0.35 },
-          lowerarm_r: { rx: -0.55 },
+          upperarm_l: { rx: -0.35, rz: 1.45 + cyc * 0.35 },
+          lowerarm_l: { ry: 0.45 },
+          upperarm_r: { rx: -0.35, rz: -1.45 - cyc * 0.35 },
+          lowerarm_r: { ry: -0.45 },
           thigh_l: { rx: -cyc * 0.62 - 0.1 },
           calf_l: { rx: Math.max(0.1, cyc * 0.78 + 0.28) },
           thigh_r: { rx: cyc * 0.62 - 0.1 },
@@ -684,11 +717,10 @@ export class AnimationSystem {
         return {
           pelvis: { dy: -0.01, ry: cyc * 0.05 },
           spine_02: { rx: 0.04 },
-          head: { rx: 0.02 },
-          upperarm_l: { rx: cyc * 0.32 - 0.18, rz: -0.58 },
-          lowerarm_l: { rx: -0.42 },
-          upperarm_r: { rx: -cyc * 0.32 - 0.18, rz: 0.58 },
-          lowerarm_r: { rx: -0.42 },
+          upperarm_l: { rx: cyc * 0.32, ry: 0.15, rz: -0.62 },
+          lowerarm_l: { ry: 0.35 },
+          upperarm_r: { rx: -cyc * 0.32, ry: -0.15, rz: 0.62 },
+          lowerarm_r: { ry: -0.35 },
           thigh_l: { rx: -cyc * 0.40 },
           calf_l: { rx: Math.max(0.06, cyc * 0.50 + 0.14) },
           thigh_r: { rx: cyc * 0.40 },
@@ -702,10 +734,10 @@ export class AnimationSystem {
           pelvis: { dy: 0.0, ry: cyc * 0.14, rz: cyc * 0.075 },
           spine_02: { rx: -0.06, ry: -cyc * 0.10 },
           head: { rx: -0.05, ry: Math.sin(t * 2.2) * 0.2 },
-          upperarm_l: { rx: cyc * 0.24 - 0.10, rz: -0.45 },
-          lowerarm_l: { rx: -0.45 },
-          upperarm_r: { rx: -cyc * 0.24 - 0.28, rz: 0.52 },
-          lowerarm_r: { rx: -0.78 },
+          upperarm_l: { rx: cyc * 0.24, ry: 0.15, rz: -0.58 },
+          lowerarm_l: { ry: 0.35 },
+          upperarm_r: { rx: -cyc * 0.24, ry: -0.25, rz: 0.58 },
+          lowerarm_r: { ry: -0.65 },
           thigh_l: { rx: -cyc * 0.38, rz: -0.04 },
           calf_l: { rx: Math.max(0.05, cyc * 0.46 + 0.14) },
           thigh_r: { rx: cyc * 0.38, rz: 0.04 },
@@ -718,10 +750,8 @@ export class AnimationSystem {
         return {
           pelvis: { dy: Math.abs(Math.cos(t * 6.4)) * 0.03, ry: cyc * 0.10 },
           spine_02: { rx: 0.04, ry: -cyc * 0.08 },
-          upperarm_l: { rx: -0.35, rz: 0.65 + cyc * 0.2 },
-          lowerarm_l: { rx: -0.55 },
-          upperarm_r: { rx: -cyc * 0.4 - 0.2, rz: 0.52 },
-          lowerarm_r: { rx: -0.65 },
+          upperarm_l: { rx: -0.25, rz: 1.2 + cyc * 0.25 },
+          upperarm_r: { rx: -cyc * 0.4, ry: -0.15, rz: 0.58 },
           thigh_l: { rx: -cyc * 0.44 },
           calf_l: { rx: Math.max(0.06, cyc * 0.52 + 0.15) },
           thigh_r: { rx: cyc * 0.44 },
@@ -729,20 +759,22 @@ export class AnimationSystem {
         };
       }
 
-      case 'stage_dance': {
-        const beat = Math.sin(t * 7.8);
-        const beat2 = Math.cos(t * 3.9);
+      case 'stage_dance':
+      case 'cheerleader_routine': {
+        const beat = Math.sin(t * 7.4);
+        const beat2 = Math.cos(t * 3.7);
+        const cheer = clip === 'cheerleader_routine';
         return {
-          pelvis: { dy: Math.abs(beat) * 0.06, ry: beat2 * 0.28, rz: beat * 0.08 },
+          pelvis: { dy: Math.abs(beat) * (cheer ? 0.12 : 0.06), ry: beat2 * 0.28, rz: beat * 0.08 },
           spine_02: { ry: -beat2 * 0.22 },
-          upperarm_l: { rx: -0.45, rz: 1.1 + beat * 0.45 },
-          lowerarm_l: { rx: -0.65 },
-          upperarm_r: { rx: -0.45, rz: -1.1 + beat * 0.45 },
-          lowerarm_r: { rx: -0.65 },
-          thigh_l: { rx: -0.22 + beat * 0.22 },
-          calf_l: { rx: 0.28 },
-          thigh_r: { rx: -0.22 - beat * 0.22 },
-          calf_r: { rx: 0.28 },
+          upperarm_l: { rx: -0.25, ry: 0.2, rz: (cheer ? 1.85 : 1.35) + beat * 0.48 },
+          lowerarm_l: { ry: 0.35 },
+          upperarm_r: { rx: -0.25, ry: -0.2, rz: (cheer ? -1.85 : -1.35) + beat * 0.48 },
+          lowerarm_r: { ry: -0.35 },
+          thigh_l: { rx: -0.24 + beat * 0.24 },
+          calf_l: { rx: 0.32 },
+          thigh_r: { rx: -0.24 - beat * 0.24 },
+          calf_r: { rx: 0.32 },
         };
       }
 

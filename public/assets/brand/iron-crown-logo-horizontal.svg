@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 320">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFF7C2"/><stop offset="55%" stop-color="#D4AF37"/><stop offset="100%" stop-color="#85580A"/></linearGradient>
+  </defs>
+  <polygon points="155,34 265,78 242,226 155,274 68,226 45,78" fill="#0F172A" stroke="url(#g)" stroke-width="8"/>
+  <polygon points="88,200 76,112 124,146 155,86 186,146 234,112 222,200" fill="url(#g)" stroke="#FEF9C3" stroke-width="4"/>
+  <rect x="88" y="206" width="134" height="16" rx="3" fill="#DC2626"/>
+  <text x="310" y="156" font-family="DejaVu Sans, Arial Black, sans-serif" font-weight="900" font-size="102" letter-spacing="10" fill="url(#g)">IRON CROWN</text>
+  <text x="314" y="210" font-family="DejaVu Sans, Arial, sans-serif" font-weight="800" font-size="34" letter-spacing="15" fill="#EF4444">WRESTLING REVOLUTION</text>
+  <text x="314" y="256" font-family="DejaVu Sans, Arial, sans-serif" font-weight="700" font-size="18" letter-spacing="5" fill="#94A3B8">CREATED BY SARDAR MOBEEN • MOBEEN DIGITAL SOLUTIONS</text>
+</svg>

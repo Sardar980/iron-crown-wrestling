@@ -1,16 +1,17 @@
 import * as THREE from 'three';
 import type { ArenaConfig, GraphicsQuality, WeaponEntity } from '../types/game';
 
-export const RING_HALF = 3.35; // 6.7m x 6.7m ring interior
-export const RING_DECK_Y = 1.05; // elevated canvas height
-export const ARENA_FLOOR_LIMIT = 8.4; // ringside barricade boundary
+export const RING_HALF = 3.35;
+export const RING_DECK_Y = 1.05;
+export const ARENA_FLOOR_LIMIT = 8.4;
 
-interface PyroParticle {
+interface ArenaParticle {
   pos: THREE.Vector3;
   vel: THREE.Vector3;
   life: number;
   maxLife: number;
   color: THREE.Color;
+  gravity: number;
 }
 
 export class ArenaSystem {
@@ -22,6 +23,7 @@ export class ArenaSystem {
   public announceTableGroup: THREE.Group | null = null;
   public announceTableBroken = false;
   public weaponMeshes = new Map<string, THREE.Group>();
+  public isMegaStadium = false;
 
   private titantronCanvas: HTMLCanvasElement;
   private titantronCtx: CanvasRenderingContext2D;
@@ -37,11 +39,12 @@ export class ArenaSystem {
 
   private spotLights: THREE.SpotLight[] = [];
   private spotCones: THREE.Mesh[] = [];
+  private sweepBeams: THREE.Mesh[] = [];
   private keyLight: THREE.DirectionalLight | null = null;
-  private pyroParticles: PyroParticle[] = [];
-  private pyroPoints: THREE.Points | null = null;
-  private pyroPositions: Float32Array;
-  private pyroColors: Float32Array;
+  private particles: ArenaParticle[] = [];
+  private particlePoints: THREE.Points | null = null;
+  private particlePositions: Float32Array;
+  private particleColors: Float32Array;
   private ropeFlex = 0;
   private titantronTimer = 0;
 
@@ -57,9 +60,9 @@ export class ArenaSystem {
     this.titantronTex = new THREE.CanvasTexture(this.titantronCanvas);
     this.titantronTex.colorSpace = THREE.SRGBColorSpace;
 
-    const maxP = 420;
-    this.pyroPositions = new Float32Array(maxP * 3);
-    this.pyroColors = new Float32Array(maxP * 3);
+    const maxP = 720;
+    this.particlePositions = new Float32Array(maxP * 3);
+    this.particleColors = new Float32Array(maxP * 3);
   }
 
   public build(
@@ -69,8 +72,9 @@ export class ArenaSystem {
   ): void {
     this.clear();
     this.announceTableBroken = false;
+    this.isMegaStadium = arena.venueStyle === 'mega_stadium';
     this.titantronColors = [arena.primaryColor, arena.accentColor];
-    this.titantronTitle = 'IRON CROWN';
+    this.titantronTitle = arena.showBrand || 'IRON CROWN';
     this.titantronSubtitle = arena.name.toUpperCase();
 
     const texLoader = new THREE.TextureLoader();
@@ -81,13 +85,13 @@ export class ArenaSystem {
     const matTex = texLoader.load('./assets/textures/ringside_mat.jpg');
     matTex.colorSpace = THREE.SRGBColorSpace;
     matTex.wrapS = matTex.wrapT = THREE.RepeatWrapping;
-    matTex.repeat.set(6, 6);
+    matTex.repeat.set(8, 8);
 
-    // 1. Arena Lighting
+    // 1. Lighting Rig
     const hemi = new THREE.HemisphereLight(0xdbeafe, 0x111827, arena.ambientIntensity);
     this.group.add(hemi);
 
-    const key = new THREE.DirectionalLight(new THREE.Color(arena.spotlightColor), 2.1);
+    const key = new THREE.DirectionalLight(new THREE.Color(arena.spotlightColor), 2.15);
     key.position.set(5, 16, 7);
     key.castShadow = quality !== 'low';
     const smSize = quality === 'ultra' ? 2048 : quality === 'high' ? 1024 : 512;
@@ -103,17 +107,16 @@ export class ArenaSystem {
     this.group.add(key);
     this.keyLight = key;
 
-    const rim = new THREE.DirectionalLight(new THREE.Color(arena.primaryColor), 1.05);
+    const rim = new THREE.DirectionalLight(new THREE.Color(arena.primaryColor), 1.1);
     rim.position.set(-7, 10, -10);
     this.group.add(rim);
 
-    // Broadcast front fill light for crisp face & skin illumination in ring & entrance stage
-    const frontFill = new THREE.DirectionalLight(0xfff8eb, 1.05);
+    const frontFill = new THREE.DirectionalLight(0xfff8eb, 1.12);
     frontFill.position.set(1.5, 6.5, 11.5);
     this.group.add(frontFill);
 
-    const stageSpot = new THREE.SpotLight(0xfff7e6, 36, 26, Math.PI / 4, 0.45, 1.0);
-    stageSpot.position.set(0, 8.5, -13.5);
+    const stageSpot = new THREE.SpotLight(0xfff7e6, 38, 28, Math.PI / 4, 0.45, 1.0);
+    stageSpot.position.set(0, 8.8, -13.5);
     stageSpot.target.position.set(0, 1.5, -19.2);
     this.group.add(stageSpot, stageSpot.target);
 
@@ -127,11 +130,10 @@ export class ArenaSystem {
     const coneGeo = new THREE.ConeGeometry(4.2, 14, 20, 1, true);
     spotPositions.forEach(([sx, sy, sz], idx) => {
       const col = idx % 2 === 0 ? arena.primaryColor : arena.accentColor;
-      const sl = new THREE.SpotLight(new THREE.Color(col), 24, 34, Math.PI / 5, 0.55, 1.2);
+      const sl = new THREE.SpotLight(new THREE.Color(col), 25, 36, Math.PI / 5, 0.55, 1.2);
       sl.position.set(sx, sy, sz);
       sl.target.position.set(0, RING_DECK_Y, 0);
-      this.group.add(sl);
-      this.group.add(sl.target);
+      this.group.add(sl, sl.target);
       this.spotLights.push(sl);
 
       if (quality !== 'low') {
@@ -152,16 +154,17 @@ export class ArenaSystem {
       }
     });
 
-    // 2. Arena Floor & Ringside Protective Mats
+    // 2. Arena Floor
+    const floorSize = this.isMegaStadium ? 92 : 58;
     const floorMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(56, 56),
+      new THREE.PlaneGeometry(floorSize, floorSize),
       new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.82, metalness: 0.08 })
     );
     floorMesh.rotation.x = -Math.PI / 2;
     floorMesh.receiveShadow = true;
     this.group.add(floorMesh);
 
-    // 3. Wrestling Ring Platform + Canvas + Apron
+    // 3. Wrestling Ring Platform + Canvas + Apron + Posts + Ropes
     const ringSize = RING_HALF * 2 + 0.7;
     const apronMat = new THREE.MeshStandardMaterial({ map: apronTex, roughness: 0.55, metalness: 0.15 });
     const canvasMat = new THREE.MeshStandardMaterial({ map: canvasTex, roughness: 0.72, metalness: 0.04 });
@@ -174,7 +177,6 @@ export class ArenaSystem {
     ringBase.castShadow = true;
     this.group.add(ringBase);
 
-    // Steel Ring Posts + Turnbuckle Pads
     const postMat = new THREE.MeshStandardMaterial({ color: 0x262b36, roughness: 0.28, metalness: 0.86 });
     const padMatGold = new THREE.MeshStandardMaterial({ color: new THREE.Color(arena.primaryColor), roughness: 0.45, metalness: 0.25 });
     const padMatAcc = new THREE.MeshStandardMaterial({ color: new THREE.Color(arena.accentColor), roughness: 0.45, metalness: 0.2 });
@@ -192,12 +194,8 @@ export class ArenaSystem {
       post.castShadow = true;
       this.group.add(post);
 
-      // 3 turnbuckle pads per corner
       for (const h of [0.46, 0.92, 1.38]) {
-        const pad = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.085, 0.085, 0.34, 12),
-          idx % 2 === 0 ? padMatGold : padMatAcc
-        );
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.34, 12), idx % 2 === 0 ? padMatGold : padMatAcc);
         const inwardX = cx > 0 ? -0.18 : 0.18;
         const inwardZ = cz > 0 ? -0.18 : 0.18;
         pad.position.set(cx + inwardX, RING_DECK_Y + h, cz + inwardZ);
@@ -207,17 +205,12 @@ export class ArenaSystem {
       }
     });
 
-    // 3 Tiers of Tensioned Ring Ropes on all 4 sides
     const ropeColors = [arena.accentColor, '#f8fafc', arena.primaryColor];
     const ropeHeights = [0.46, 0.92, 1.38];
     const ropeSpan = RING_HALF * 2;
     this.ringRopes = [];
     ropeHeights.forEach((rh, ti) => {
-      const rMat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(ropeColors[ti]),
-        roughness: 0.52,
-        metalness: 0.08,
-      });
+      const rMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(ropeColors[ti]), roughness: 0.52, metalness: 0.08 });
       const sides: Array<{ x: number; z: number; rotY: number }> = [
         { x: 0, z: -RING_HALF, rotY: 0 },
         { x: 0, z: RING_HALF, rotY: 0 },
@@ -235,7 +228,7 @@ export class ArenaSystem {
       }
     });
 
-    // 4. Steel Ring Steps (2 corners)
+    // 4. Steel Ring Steps
     const stepMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.85 });
     for (const [sx, sz, ry] of [
       [-RING_HALF - 0.95, RING_HALF + 0.1, 0],
@@ -252,20 +245,19 @@ export class ArenaSystem {
       this.group.add(steps);
     }
 
-    // 5. Ringside Barricades (4 sides with open ramp entrance at -Z)
+    // 5. LED Barricades & Ringside Broadcast Desk / Announcer Podium
     const barrMat = new THREE.MeshStandardMaterial({ color: 0x181c26, roughness: 0.65, metalness: 0.25 });
     const ledStripMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(arena.primaryColor),
       emissive: new THREE.Color(arena.primaryColor),
-      emissiveIntensity: 0.65,
+      emissiveIntensity: 0.72,
     });
     const addBarricade = (x: number, z: number, len: number, rotY: number) => {
       const b = new THREE.Mesh(new THREE.BoxGeometry(len, 1.15, 0.24), barrMat);
       b.position.set(x, 0.575, z);
       b.rotation.y = rotY;
-      b.receiveShadow = true;
       this.group.add(b);
-      const led = new THREE.Mesh(new THREE.BoxGeometry(len - 0.2, 0.12, 0.26), ledStripMat);
+      const led = new THREE.Mesh(new THREE.BoxGeometry(len - 0.2, 0.14, 0.27), ledStripMat);
       led.position.set(x, 1.02, z);
       led.rotation.y = rotY;
       this.group.add(led);
@@ -273,112 +265,169 @@ export class ArenaSystem {
     addBarricade(0, ARENA_FLOOR_LIMIT, ARENA_FLOOR_LIMIT * 2, 0);
     addBarricade(-ARENA_FLOOR_LIMIT, 0, ARENA_FLOOR_LIMIT * 2, Math.PI / 2);
     addBarricade(ARENA_FLOOR_LIMIT, 0, ARENA_FLOOR_LIMIT * 2, Math.PI / 2);
-    // Split back barricade around entrance ramp (-Z)
     addBarricade(-5.6, -ARENA_FLOOR_LIMIT, 5.6, 0);
     addBarricade(5.6, -ARENA_FLOOR_LIMIT, 5.6, 0);
 
-    // 6. Announce & Commentary Table (+X ringside)
+    // Commentators Desk (+X) + Ring Announcer Podium (-X) + Ringside Camera Tripod
     this.announceTableGroup = this.buildAnnounceTable(arena);
     this.announceTableGroup.position.set(6.4, 0, 1.2);
     this.group.add(this.announceTableGroup);
 
-    // 7. Grand Entrance Ramp & LED Titantron Stage (-Z)
+    const podium = new THREE.Mesh(
+      new THREE.BoxGeometry(0.75, 1.08, 0.75),
+      new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4, metalness: 0.5 })
+    );
+    podium.position.set(5.5, 0.54, 3.1);
+    this.group.add(podium);
+
+    // 6. Grand Entrance Ramp & Venue-Specific Stage Set (Weekly TV vs Grand Crown Open-Air Stadium!)
     const ramp = new THREE.Mesh(
-      new THREE.BoxGeometry(4.2, 0.22, 12.0),
-      new THREE.MeshStandardMaterial({ color: 0x161a24, roughness: 0.35, metalness: 0.55 })
+      new THREE.BoxGeometry(4.4, 0.22, 12.2),
+      new THREE.MeshStandardMaterial({ color: 0x141824, roughness: 0.30, metalness: 0.60 })
     );
     ramp.position.set(0, 0.11, -13.6);
     ramp.receiveShadow = true;
     this.group.add(ramp);
-
-    // Ramp LED side rails
-    for (const rx of [-2.05, 2.05]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 12.0), ledStripMat);
+    for (const rx of [-2.15, 2.15]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.30, 12.2), ledStripMat);
       rail.position.set(rx, 0.16, -13.6);
       this.group.add(rail);
     }
 
-    // Main LED Stage & Titantron Video Screen
+    const stageW = this.isMegaStadium ? 22.0 : 15.5;
     const stageDeck = new THREE.Mesh(
-      new THREE.BoxGeometry(14.5, 0.48, 4.8),
-      new THREE.MeshStandardMaterial({ color: 0x12151f, roughness: 0.32, metalness: 0.65 })
+      new THREE.BoxGeometry(stageW, 0.48, 5.4),
+      new THREE.MeshStandardMaterial({ color: 0x10131d, roughness: 0.30, metalness: 0.68 })
     );
     stageDeck.position.set(0, 0.24, -19.8);
     this.group.add(stageDeck);
 
-    const screenMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(12.2, 5.8),
-      new THREE.MeshBasicMaterial({ map: this.titantronTex })
-    );
-    screenMesh.position.set(0, 3.85, -21.2);
+    // Main LED Titantron Screen (colossal in Grand Crown Stadium!)
+    const tronW = this.isMegaStadium ? 17.5 : 12.8;
+    const tronH = this.isMegaStadium ? 8.2 : 5.8;
+    const tronY = this.isMegaStadium ? 5.1 : 3.85;
+    const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(tronW, tronH), new THREE.MeshBasicMaterial({ map: this.titantronTex }));
+    screenMesh.position.set(0, tronY, -21.4);
     this.group.add(screenMesh);
 
     const screenFrame = new THREE.Mesh(
-      new THREE.BoxGeometry(12.7, 6.2, 0.4),
-      new THREE.MeshStandardMaterial({ color: 0x0e1118, roughness: 0.35, metalness: 0.8 })
+      new THREE.BoxGeometry(tronW + 0.6, tronH + 0.6, 0.45),
+      new THREE.MeshStandardMaterial({ color: 0x0b0e16, roughness: 0.32, metalness: 0.85 })
     );
-    screenFrame.position.set(0, 3.85, -21.45);
+    screenFrame.position.set(0, tronY, -21.68);
     this.group.add(screenFrame);
 
-    // Side LED towers flanking the Titantron
-    for (const tx of [-7.3, 7.3]) {
+    // Side LED Ribbons / Curved TV Wings
+    const wingMatPrimary = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(arena.primaryColor),
+      emissive: new THREE.Color(arena.primaryColor),
+      emissiveIntensity: 0.55,
+    });
+    const wingMatAccent = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(arena.accentColor),
+      emissive: new THREE.Color(arena.accentColor),
+      emissiveIntensity: 0.55,
+    });
+    const wingOffset = tronW * 0.5 + 1.4;
+    for (const side of [-1, 1]) {
       const tower = new THREE.Mesh(
-        new THREE.BoxGeometry(1.4, 6.6, 0.5),
-        new THREE.MeshStandardMaterial({
-          color: new THREE.Color(arena.accentColor),
-          emissive: new THREE.Color(arena.accentColor),
-          emissiveIntensity: 0.45,
-        })
+        new THREE.BoxGeometry(2.0, tronH + 1.1, 0.45),
+        side < 0 ? wingMatPrimary : wingMatAccent
       );
-      tower.position.set(tx, 3.6, -20.5);
-      tower.rotation.y = tx < 0 ? 0.32 : -0.32;
+      tower.position.set(side * wingOffset, tronY, -20.6);
+      tower.rotation.y = side < 0 ? 0.34 : -0.34;
       this.group.add(tower);
     }
 
+    // Grand Crown Mega-Stadium Canopy Truss Towers & Sweeping Sky Searchlights!
+    const trussMat = new THREE.MeshStandardMaterial({ color: 0x262c3a, roughness: 0.38, metalness: 0.88 });
+    if (this.isMegaStadium) {
+      for (const [px, pz] of [[-7.2, -7.2], [7.2, -7.2], [-7.2, 7.2], [7.2, 7.2]] as Array<[number, number]>) {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 16.5, 0.55), trussMat);
+        pillar.position.set(px, 8.25, pz);
+        this.group.add(pillar);
+        // Pyro/Firework launch cap on each stadium tower
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.4, 0.95), wingMatPrimary);
+        cap.position.set(px, 16.6, pz);
+        this.group.add(cap);
+      }
+      // Sweeping Stadium Sky Searchlights behind the mega stage
+      if (quality !== 'low') {
+        const beamGeo = new THREE.ConeGeometry(2.4, 24, 16, 1, true);
+        for (const bx of [-10, -4, 4, 10]) {
+          const bMat = new THREE.MeshBasicMaterial({
+            color: bx % 8 === 0 ? new THREE.Color(arena.primaryColor) : new THREE.Color(arena.accentColor),
+            transparent: true,
+            opacity: 0.08,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          });
+          const beam = new THREE.Mesh(beamGeo, bMat);
+          beam.position.set(bx, 11.5, -24);
+          beam.userData = { baseX: bx };
+          this.group.add(beam);
+          this.sweepBeams.push(beam);
+        }
+      }
+    }
+
     // Overhead Lighting Truss Grid
-    const trussMat = new THREE.MeshStandardMaterial({ color: 0x222733, roughness: 0.4, metalness: 0.85 });
-    for (const tz of [-6.5, 6.5]) {
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(13.8, 0.42, 0.42), trussMat);
-      beam.position.set(0, 13.8, tz);
+    for (const tz of [-7.2, 7.2]) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(15.0, 0.45, 0.45), trussMat);
+      beam.position.set(0, 14.2, tz);
       this.group.add(beam);
     }
-    for (const tx of [-6.5, 6.5]) {
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 13.8), trussMat);
-      beam.position.set(tx, 13.8, 0);
+    for (const tx of [-7.2, 7.2]) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 15.0), trussMat);
+      beam.position.set(tx, 14.2, 0);
       this.group.add(beam);
     }
 
-    // 8. Multi-Tier Animated 3D Stadium Crowd + Crowd Signs
+    // 7. Animated Multi-Tier Stadium Crowd
     this.buildAnimatedCrowd(arena, quality);
 
-    // 9. Optional Steel Cage / Iron Hell Cell Structure
+    // 8. Optional Steel Cage / Iron Hell Cell
     const cageType = options?.cageOverride ?? arena.cageType;
     if (cageType !== 'none') {
       this.cageGroup = this.buildCageStructure(cageType);
       this.group.add(this.cageGroup);
     }
 
-    // 10. Optional Suspended Championship Belt for Ladder Match
+    // 9. Optional Suspended Belt for Ladder Match
     if (options?.showSuspendedBelt) {
       this.suspendedBeltGroup = this.buildSuspendedChampionship();
       this.group.add(this.suspendedBeltGroup);
     }
 
-    // 11. Pyro & Smoke Particle System
+    // 10. Pyro, Fireworks, Kendo Splinters & Victory Confetti Particle System
     const pGeo = new THREE.BufferGeometry();
-    pGeo.setAttribute('position', new THREE.BufferAttribute(this.pyroPositions, 3));
-    pGeo.setAttribute('color', new THREE.BufferAttribute(this.pyroColors, 3));
+    pGeo.setAttribute('position', new THREE.BufferAttribute(this.particlePositions, 3));
+    pGeo.setAttribute('color', new THREE.BufferAttribute(this.particleColors, 3));
+    const sparkCanvas = document.createElement('canvas');
+    sparkCanvas.width = 64;
+    sparkCanvas.height = 64;
+    const sctx = sparkCanvas.getContext('2d')!;
+    const grad = sctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.4, 'rgba(255,240,180,0.85)');
+    grad.addColorStop(1, 'rgba(255,200,100,0)');
+    sctx.fillStyle = grad;
+    sctx.fillRect(0, 0, 64, 64);
+    const sparkTex = new THREE.CanvasTexture(sparkCanvas);
     const pMat = new THREE.PointsMaterial({
-      size: 0.38,
+      size: 0.28,
+      map: sparkTex,
+      alphaTest: 0.02,
       vertexColors: true,
       transparent: true,
       opacity: 0.92,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    this.pyroPoints = new THREE.Points(pGeo, pMat);
-    this.pyroPoints.frustumCulled = false;
-    this.group.add(this.pyroPoints);
+    this.particlePoints = new THREE.Points(pGeo, pMat);
+    this.particlePoints.frustumCulled = false;
+    this.group.add(this.particlePoints);
 
     this.renderTitantron(0);
   }
@@ -386,8 +435,8 @@ export class ArenaSystem {
   private buildAnnounceTable(arena: ArenaConfig): THREE.Group {
     const g = new THREE.Group();
     const body = new THREE.Mesh(
-      new THREE.BoxGeometry(1.15, 0.96, 2.8),
-      new THREE.MeshStandardMaterial({ color: 0x181c26, roughness: 0.5, metalness: 0.25 })
+      new THREE.BoxGeometry(1.15, 0.96, 2.85),
+      new THREE.MeshStandardMaterial({ color: 0x161a24, roughness: 0.48, metalness: 0.28 })
     );
     body.position.y = 0.48;
     body.castShadow = true;
@@ -395,15 +444,13 @@ export class ArenaSystem {
     g.add(body);
 
     const top = new THREE.Mesh(
-      new THREE.BoxGeometry(1.28, 0.1, 2.95),
-      new THREE.MeshStandardMaterial({ color: new THREE.Color(arena.primaryColor), roughness: 0.35, metalness: 0.4 })
+      new THREE.BoxGeometry(1.28, 0.1, 2.98),
+      new THREE.MeshStandardMaterial({ color: new THREE.Color(arena.primaryColor), roughness: 0.32, metalness: 0.45 })
     );
     top.position.y = 0.98;
-    top.name = 'AnnounceTop';
     g.add(top);
 
-    // 2 broadcast monitors
-    const monMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x1d4ed8, emissiveIntensity: 0.45 });
+    const monMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x2563eb, emissiveIntensity: 0.55 });
     for (const mz of [-0.65, 0.65]) {
       const mon = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.36), monMat);
       mon.position.set(-0.1, 1.14, mz);
@@ -420,6 +467,7 @@ export class ArenaSystem {
       c.rotation.z = (idx % 2 === 0 ? 1 : -1) * 0.48;
       c.rotation.x = 0.22;
     });
+    this.triggerSplinterBurst(6.4, 0.9, 1.2);
   }
 
   private buildCageStructure(kind: 'steel_cage' | 'hell_cell'): THREE.Group {
@@ -428,23 +476,15 @@ export class ArenaSystem {
     const height = kind === 'steel_cage' ? 4.4 : 6.0;
     const baseY = kind === 'steel_cage' ? RING_DECK_Y : 0;
 
-    // Procedural chain-link alpha texture
     const c = document.createElement('canvas');
     c.width = 128;
     c.height = 128;
     const ctx = c.getContext('2d')!;
-    ctx.clearRect(0, 0, 128, 128);
     ctx.strokeStyle = kind === 'hell_cell' ? '#991b1b' : '#cbd5e1';
     ctx.lineWidth = 4;
     for (let i = -128; i < 256; i += 24) {
-      ctx.beginPath();
-      ctx.moveTo(i, 0);
-      ctx.lineTo(i + 128, 128);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(i + 128, 0);
-      ctx.lineTo(i, 128);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 128, 128); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(i + 128, 0); ctx.lineTo(i, 128); ctx.stroke();
     }
     const meshTex = new THREE.CanvasTexture(c);
     meshTex.wrapS = meshTex.wrapT = THREE.RepeatWrapping;
@@ -465,24 +505,21 @@ export class ArenaSystem {
     });
 
     const half = span / 2;
-    const sides: Array<{ x: number; z: number; ry: number }> = [
+    for (const s of [
       { x: 0, z: -half, ry: 0 },
       { x: 0, z: half, ry: Math.PI },
       { x: -half, z: 0, ry: Math.PI / 2 },
       { x: half, z: 0, ry: -Math.PI / 2 },
-    ];
-    for (const s of sides) {
+    ]) {
       const wall = new THREE.Mesh(new THREE.PlaneGeometry(span, height), wallMat);
       wall.position.set(s.x, baseY + height / 2, s.z);
       wall.rotation.y = s.ry;
       g.add(wall);
-
       const topBar = new THREE.Mesh(new THREE.BoxGeometry(span + 0.16, 0.14, 0.14), frameMat);
       topBar.position.set(s.x, baseY + height, s.z);
       topBar.rotation.y = s.ry;
       g.add(topBar);
     }
-
     if (kind === 'hell_cell') {
       const roof = new THREE.Mesh(new THREE.PlaneGeometry(span, span), wallMat);
       roof.rotation.x = Math.PI / 2;
@@ -500,11 +537,10 @@ export class ArenaSystem {
     );
     cable.position.y = 8.9;
     g.add(cable);
-
     const goldMat = new THREE.MeshStandardMaterial({
       color: 0xfacc15,
       emissive: 0xb45309,
-      emissiveIntensity: 0.35,
+      emissiveIntensity: 0.4,
       metalness: 0.95,
       roughness: 0.18,
     });
@@ -517,8 +553,9 @@ export class ArenaSystem {
   }
 
   private buildAnimatedCrowd(arena: ArenaConfig, quality: GraphicsQuality): void {
-    const tiers = quality === 'low' ? 3 : quality === 'medium' ? 5 : 7;
-    const perTierSide = quality === 'low' ? 14 : quality === 'medium' ? 20 : 26;
+    const baseTiers = quality === 'low' ? 3 : quality === 'medium' ? 5 : 7;
+    const tiers = this.isMegaStadium ? baseTiers + 3 : baseTiers;
+    const perTierSide = quality === 'low' ? 14 : quality === 'medium' ? 20 : this.isMegaStadium ? 30 : 24;
     const positions: Array<{ x: number; y: number; z: number; ry: number; phase: number; color: THREE.Color }> = [];
 
     const palette = [
@@ -529,53 +566,52 @@ export class ArenaSystem {
       new THREE.Color('#1e293b'),
       new THREE.Color('#991b1b'),
       new THREE.Color('#1d4ed8'),
-      new THREE.Color('#e2e8f0'),
+      new THREE.Color('#cbd5e1'),
     ];
 
-    // Stepped concrete bleachers on Left (-X), Right (+X), and Front (+Z)
-    const riserMat = new THREE.MeshStandardMaterial({ color: 0x0b0e16, roughness: 0.9 });
+    const riserMat = new THREE.MeshStandardMaterial({ color: 0x090c14, roughness: 0.92 });
+    const spreadSpan = this.isMegaStadium ? 17.5 : 12.2;
     for (let t = 0; t < tiers; t++) {
       const dist = 10.6 + t * 1.45;
       const y = 0.55 + t * 0.85;
-      const riserL = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.85, 28), riserMat);
+      const riserLen = this.isMegaStadium ? 38 : 28;
+      const riserL = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.85, riserLen), riserMat);
       riserL.position.set(-dist, y - 0.42, 1);
-      const riserR = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.85, 28), riserMat);
+      const riserR = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.85, riserLen), riserMat);
       riserR.position.set(dist, y - 0.42, 1);
-      const riserF = new THREE.Mesh(new THREE.BoxGeometry(28, 0.85, 1.35), riserMat);
+      const riserF = new THREE.Mesh(new THREE.BoxGeometry(riserLen, 0.85, 1.35), riserMat);
       riserF.position.set(0, y - 0.42, dist);
       this.group.add(riserL, riserR, riserF);
 
       for (let i = 0; i < perTierSide; i++) {
         const frac = (i / (perTierSide - 1)) * 2 - 1;
-        const spread = frac * 12.2;
-        const col = palette[(t * 7 + i * 3) % palette.length];
-        positions.push({ x: -dist, y, z: spread, ry: Math.PI / 2, phase: i * 0.7 + t, color: col });
+        const spread = frac * spreadSpan;
+        positions.push({ x: -dist, y, z: spread, ry: Math.PI / 2, phase: i * 0.7 + t, color: palette[(t * 7 + i * 3) % palette.length] });
         positions.push({ x: dist, y, z: spread, ry: -Math.PI / 2, phase: i * 0.9 + t, color: palette[(t * 5 + i * 2) % palette.length] });
         positions.push({ x: spread, y, z: dist, ry: Math.PI, phase: i * 0.6 + t, color: palette[(t * 3 + i * 5) % palette.length] });
       }
     }
 
-    // Stylized silhouette spectator body (torso + head merged via capsule) — efficient instancing for 500+ fans
-    const fanGeo = new THREE.CapsuleGeometry(0.22, 0.55, 5, 8);
-    const fanMat = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0.05 });
+    const fanGeo = new THREE.CapsuleGeometry(0.21, 0.52, 4, 7);
+    const fanMat = new THREE.MeshStandardMaterial({ roughness: 0.84, metalness: 0.05 });
     const inst = new THREE.InstancedMesh(fanGeo, fanMat, positions.length);
     this.crowdBaseMatrices = [];
     positions.forEach((p, idx) => {
-      this.crowdDummy.position.set(p.x, p.y + 0.52, p.z);
+      this.crowdDummy.position.set(p.x, p.y + 0.5, p.z);
       this.crowdDummy.rotation.set(0, p.ry, 0);
       this.crowdDummy.scale.set(1, 0.9 + (idx % 5) * 0.05, 1);
       this.crowdDummy.updateMatrix();
       inst.setMatrixAt(idx, this.crowdDummy.matrix);
       inst.setColorAt(idx, p.color);
-      this.crowdBaseMatrices.push({ x: p.x, y: p.y + 0.52, z: p.z, ry: p.ry, phase: p.phase });
+      this.crowdBaseMatrices.push({ x: p.x, y: p.y + 0.5, z: p.z, ry: p.ry, phase: p.phase });
     });
     inst.instanceMatrix.needsUpdate = true;
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
     this.crowdInstanced = inst;
     this.group.add(inst);
 
-    // Crowd Signs scattered in front rows
-    const signTexts = ['IRON CROWN!', 'THIS IS AWESOME', 'CHAMPION!', '1-2-3!', 'FIGHT FOREVER', 'NEW ERA'];
+    // Crowd Signs
+    const signTexts = ['IRON CROWN!', 'GRAND CROWN', 'IRON PULSE', 'THIS IS AWESOME', '1-2-3!', 'FIGHT FOREVER'];
     signTexts.forEach((txt, i) => {
       const sc = document.createElement('canvas');
       sc.width = 256;
@@ -587,26 +623,16 @@ export class ArenaSystem {
       sctx.lineWidth = 10;
       sctx.strokeRect(5, 5, 246, 118);
       sctx.fillStyle = '#0f172a';
-      sctx.font = '900 30px sans-serif';
+      sctx.font = '900 28px sans-serif';
       sctx.textAlign = 'center';
       sctx.fillText(txt, 128, 76);
       const tex = new THREE.CanvasTexture(sc);
       tex.colorSpace = THREE.SRGBColorSpace;
-      const sign = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.15, 0.58),
-        new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })
-      );
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.58), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
       const side = i % 3;
-      if (side === 0) {
-        sign.position.set(-10.5, 2.35, -4 + i * 1.8);
-        sign.rotation.y = Math.PI / 2;
-      } else if (side === 1) {
-        sign.position.set(10.5, 2.35, -4 + i * 1.6);
-        sign.rotation.y = -Math.PI / 2;
-      } else {
-        sign.position.set(-5 + i * 2.1, 2.45, 10.5);
-        sign.rotation.y = Math.PI;
-      }
+      if (side === 0) { sign.position.set(-10.5, 2.35, -4 + i * 1.8); sign.rotation.y = Math.PI / 2; }
+      else if (side === 1) { sign.position.set(10.5, 2.35, -4 + i * 1.6); sign.rotation.y = -Math.PI / 2; }
+      else { sign.position.set(-5 + i * 2.1, 2.45, 10.5); sign.rotation.y = Math.PI; }
       this.group.add(sign);
     });
   }
@@ -631,9 +657,10 @@ export class ArenaSystem {
       if (w.type === 'table') {
         mesh.scale.y = w.broken ? 0.25 : 1.0;
         mesh.rotation.z = w.broken ? 0.24 : 0;
-      }
-      if (w.type === 'ladder') {
+      } else if (w.type === 'ladder') {
         mesh.rotation.x = w.setupStanding ? 0 : Math.PI / 2;
+      } else if (w.type === 'kendo_stick' || w.type === 'sledgehammer') {
+        mesh.visible = !w.broken;
       }
     }
   }
@@ -661,8 +688,24 @@ export class ArenaSystem {
           g.add(leg);
         }
       }
+    } else if (type === 'kendo_stick') {
+      const bamboo = new THREE.MeshStandardMaterial({ color: 0xd4a95a, roughness: 0.58, metalness: 0.05 });
+      const wrap = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 1.18, 10), bamboo);
+      shaft.rotation.x = Math.PI / 2;
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.28, 10), wrap);
+      grip.rotation.x = Math.PI / 2;
+      grip.position.z = -0.44;
+      g.add(shaft, grip);
+    } else if (type === 'sledgehammer') {
+      const handle = new THREE.MeshStandardMaterial({ color: 0x7c4a24, roughness: 0.74 });
+      const iron = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.32, metalness: 0.92 });
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 1.02, 10), handle);
+      shaft.rotation.x = Math.PI / 2;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.14), iron);
+      head.position.z = 0.48;
+      g.add(shaft, head);
     } else {
-      // Tall climbable steel A-frame wrestling ladder
       const alum = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.88, roughness: 0.24 });
       for (const side of [-1, 1]) {
         for (const railX of [-0.26, 0.26]) {
@@ -673,8 +716,7 @@ export class ArenaSystem {
         }
         for (let r = 0; r < 8; r++) {
           const rung = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.035, 0.05), alum);
-          const ry = 0.34 + r * 0.35;
-          rung.position.set(0, ry, side * (0.62 - r * 0.065));
+          rung.position.set(0, 0.34 + r * 0.35, side * (0.62 - r * 0.065));
           g.add(rung);
         }
       }
@@ -686,12 +728,9 @@ export class ArenaSystem {
     this.titantronTitle = title.toUpperCase();
     this.titantronSubtitle = subtitle.toUpperCase();
     this.titantronColors = colors;
-    this.spotLights.forEach((sl, idx) => {
-      sl.color.set(colors[idx % 2]);
-    });
-    this.spotCones.forEach((cone, idx) => {
-      (cone.material as THREE.MeshBasicMaterial).color.set(colors[idx % 2]);
-    });
+    this.spotLights.forEach((sl, idx) => sl.color.set(colors[idx % 2]));
+    this.spotCones.forEach((cone, idx) => (cone.material as THREE.MeshBasicMaterial).color.set(colors[idx % 2]));
+    this.renderTitantron(0);
   }
 
   public setCrowdExcitement(level: number): void {
@@ -717,28 +756,85 @@ export class ArenaSystem {
     const rgb = colorMap[pyroType] || [1.0, 0.78, 0.22];
     const col = new THREE.Color(rgb[0], rgb[1], rgb[2]);
 
-    for (const sx of [-4.2, -2.2, 2.2, 4.2]) {
-      for (let i = 0; i < 32; i++) {
-        this.pyroParticles.push({
+    for (const sx of [-4.5, -2.2, 2.2, 4.5]) {
+      for (let i = 0; i < 34; i++) {
+        this.particles.push({
           pos: new THREE.Vector3(sx + (Math.random() - 0.5) * 0.6, 0.6, originZ + (Math.random() - 0.5) * 0.6),
-          vel: new THREE.Vector3((Math.random() - 0.5) * 2.4, 5.5 + Math.random() * 6.5, (Math.random() - 0.5) * 2.4),
+          vel: new THREE.Vector3((Math.random() - 0.5) * 2.5, 5.8 + Math.random() * 6.8, (Math.random() - 0.5) * 2.5),
           life: 0,
-          maxLife: 0.9 + Math.random() * 0.9,
+          maxLife: 1.0 + Math.random() * 0.9,
           color: col.clone(),
+          gravity: 6.8,
         });
+      }
+    }
+
+    // Extra aerial stadium tower fireworks in Grand Crown Stadium!
+    if (this.isMegaStadium) {
+      for (const [fx, fz] of [[-7.2, -7.2], [7.2, -7.2], [-7.2, 7.2], [7.2, 7.2]] as Array<[number, number]>) {
+        for (let i = 0; i < 24; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const elev = (Math.random() - 0.2) * 5.0;
+          this.particles.push({
+            pos: new THREE.Vector3(fx, 16.8, fz),
+            vel: new THREE.Vector3(Math.cos(ang) * 4.5, elev + 3.2, Math.sin(ang) * 4.5),
+            life: 0,
+            maxLife: 1.4 + Math.random() * 0.8,
+            color: i % 2 === 0 ? new THREE.Color(1, 0.85, 0.2) : col.clone(),
+            gravity: 3.4,
+          });
+        }
       }
     }
   }
 
+  public triggerSplinterBurst(x: number, y: number, z: number): void {
+    const woodCol = new THREE.Color(0.88, 0.68, 0.36);
+    for (let i = 0; i < 42; i++) {
+      this.particles.push({
+        pos: new THREE.Vector3(x, y, z),
+        vel: new THREE.Vector3((Math.random() - 0.5) * 6.2, 2.2 + Math.random() * 4.5, (Math.random() - 0.5) * 6.2),
+        life: 0,
+        maxLife: 0.75 + Math.random() * 0.45,
+        color: woodCol.clone(),
+        gravity: 9.8,
+      });
+    }
+  }
+
+  public triggerVictoryConfetti(): void {
+    const colors = [
+      new THREE.Color(0xfacc15),
+      new THREE.Color(0xef4444),
+      new THREE.Color(0x38bdf8),
+      new THREE.Color(0xf8fafc),
+    ];
+    for (let i = 0; i < 220; i++) {
+      this.particles.push({
+        pos: new THREE.Vector3((Math.random() - 0.5) * 9.0, 9.5 + Math.random() * 4.0, (Math.random() - 0.5) * 9.0),
+        vel: new THREE.Vector3((Math.random() - 0.5) * 2.2, -1.8 - Math.random() * 1.4, (Math.random() - 0.5) * 2.2),
+        life: 0,
+        maxLife: 3.8 + Math.random() * 1.8,
+        color: colors[i % colors.length].clone(),
+        gravity: 0.45,
+      });
+    }
+  }
+
   public update(dt: number, elapsed: number): void {
-    // 1. Animate Titantron LED video wall (~7Hz canvas update for smooth mobile GPU performance)
     this.titantronTimer += dt;
     if (this.titantronTimer >= 0.14) {
       this.titantronTimer = 0;
       this.renderTitantron(elapsed);
     }
 
-    // 2. Animate crowd jumping/cheering with excitement level
+    // Sweeping Grand Crown Stadium searchlights
+    for (let i = 0; i < this.sweepBeams.length; i++) {
+      const b = this.sweepBeams[i];
+      b.rotation.z = Math.sin(elapsed * 0.8 + i * 1.4) * 0.45;
+      b.rotation.x = 0.25 + Math.cos(elapsed * 0.6 + i) * 0.15;
+    }
+
     if (this.crowdInstanced) {
       const speed = 3.2 + this.crowdExcitement * 7.5;
       const amp = 0.04 + this.crowdExcitement * 0.24;
@@ -754,7 +850,6 @@ export class ArenaSystem {
       this.crowdInstanced.instanceMatrix.needsUpdate = true;
     }
 
-    // 3. Rope bounce oscillation
     if (this.ropeFlex > 0.01) {
       this.ropeFlex = Math.max(0, this.ropeFlex - dt * 2.4);
       const osc = Math.sin(elapsed * 32) * 0.09 * this.ropeFlex;
@@ -765,40 +860,38 @@ export class ArenaSystem {
       }
     }
 
-    // 4. Gently rotate suspended championship belt
     if (this.suspendedBeltGroup) {
       this.suspendedBeltGroup.rotation.y = elapsed * 0.85;
     }
 
-    // 5. Update Pyro Particles
-    if (this.pyroPoints) {
-      const alive: PyroParticle[] = [];
-      for (const p of this.pyroParticles) {
+    if (this.particlePoints) {
+      const alive: ArenaParticle[] = [];
+      for (const p of this.particles) {
         p.life += dt;
         if (p.life < p.maxLife) {
-          p.vel.y -= 6.8 * dt;
+          p.vel.y -= p.gravity * dt;
           p.pos.addScaledVector(p.vel, dt);
           alive.push(p);
         }
       }
-      this.pyroParticles = alive;
-      const maxP = this.pyroPositions.length / 3;
+      this.particles = alive;
+      const maxP = this.particlePositions.length / 3;
       for (let i = 0; i < maxP; i++) {
         if (i < alive.length) {
           const p = alive[i];
           const fade = 1 - p.life / p.maxLife;
-          this.pyroPositions[i * 3] = p.pos.x;
-          this.pyroPositions[i * 3 + 1] = p.pos.y;
-          this.pyroPositions[i * 3 + 2] = p.pos.z;
-          this.pyroColors[i * 3] = p.color.r * fade;
-          this.pyroColors[i * 3 + 1] = p.color.g * fade;
-          this.pyroColors[i * 3 + 2] = p.color.b * fade;
+          this.particlePositions[i * 3] = p.pos.x;
+          this.particlePositions[i * 3 + 1] = p.pos.y;
+          this.particlePositions[i * 3 + 2] = p.pos.z;
+          this.particleColors[i * 3] = p.color.r * fade;
+          this.particleColors[i * 3 + 1] = p.color.g * fade;
+          this.particleColors[i * 3 + 2] = p.color.b * fade;
         } else {
-          this.pyroPositions[i * 3 + 1] = -999;
+          this.particlePositions[i * 3 + 1] = -999;
         }
       }
-      this.pyroPoints.geometry.attributes.position.needsUpdate = true;
-      this.pyroPoints.geometry.attributes.color.needsUpdate = true;
+      this.particlePoints.geometry.attributes.position.needsUpdate = true;
+      this.particlePoints.geometry.attributes.color.needsUpdate = true;
     }
   }
 
@@ -815,9 +908,8 @@ export class ArenaSystem {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // Animated diagonal broadcast energy bars
     ctx.save();
-    ctx.globalAlpha = 0.24;
+    ctx.globalAlpha = 0.25;
     ctx.fillStyle = c1;
     const offset = (elapsed * 180) % 160;
     for (let x = -200; x < w + 200; x += 160) {
@@ -831,14 +923,12 @@ export class ArenaSystem {
     }
     ctx.restore();
 
-    // Metallic border frame
     ctx.strokeStyle = c1;
     ctx.lineWidth = 10;
     ctx.strokeRect(18, 18, w - 36, h - 36);
 
-    // Main title + subtitle
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 88px system-ui, sans-serif';
+    ctx.font = '900 84px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.shadowColor = c1;
     ctx.shadowBlur = 24;
@@ -846,32 +936,25 @@ export class ArenaSystem {
 
     ctx.shadowBlur = 0;
     ctx.fillStyle = c1;
-    ctx.font = '700 38px system-ui, sans-serif';
+    ctx.font = '700 36px system-ui, sans-serif';
     ctx.fillText(this.titantronSubtitle, w / 2, h / 2 + 56);
 
-    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.fillStyle = 'rgba(255,255,255,0.68)';
     ctx.font = '600 22px system-ui, sans-serif';
-    ctx.fillText('IRON CROWN: WRESTLING REVOLUTION  •  MOBEEN DIGITAL SOLUTIONS', w / 2, h - 42);
+    ctx.fillText('IRON CROWN: WRESTLING REVOLUTION  •  CREATED BY SARDAR MOBEEN • MOBEEN DIGITAL SOLUTIONS', w / 2, h - 42);
 
     this.titantronTex.needsUpdate = true;
   }
 
   public setQuality(quality: GraphicsQuality): void {
-    if (this.keyLight) {
-      this.keyLight.castShadow = quality !== 'low';
-    }
-    this.spotCones.forEach((c) => {
-      c.visible = quality !== 'low';
-    });
+    if (this.keyLight) this.keyLight.castShadow = quality !== 'low';
+    this.spotCones.forEach((c) => { c.visible = quality !== 'low'; });
+    this.sweepBeams.forEach((b) => { b.visible = quality !== 'low'; });
   }
 
   public clear(): void {
     while (this.group.children.length > 0) {
       const ch = this.group.children[0];
-      if (ch === this.weaponsGroup) {
-        this.group.remove(ch);
-        continue;
-      }
       this.group.remove(ch);
     }
     while (this.weaponsGroup.children.length > 0) {
@@ -881,11 +964,12 @@ export class ArenaSystem {
     this.weaponMeshes.clear();
     this.spotLights = [];
     this.spotCones = [];
+    this.sweepBeams = [];
     this.ringRopes = [];
     this.cageGroup = null;
     this.suspendedBeltGroup = null;
     this.announceTableGroup = null;
     this.crowdInstanced = null;
-    this.pyroParticles = [];
+    this.particles = [];
   }
 }
