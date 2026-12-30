@@ -1,0 +1,40 @@
+{
+  "name": "iron-crown-wrestling",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "IRON CROWN: WRESTLING REVOLUTION — Premium 3D Professional Wrestling Game for Android 12-16 by Sardar Mobeen (Mobeen Digital Solutions)",
+  "author": "Sardar Mobeen <Mobeen Digital Solutions>",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "test": "vitest run",
+    "test:e2e": "node tests/e2e/run_e2e.mjs",
+    "test:mp": "node tests/mp/test_multiplayer.mjs",
+    "server": "node server/src/index.mjs",
+    "assets:build": "python3 tools/generate_assets.py",
+    "audio:build": "python3 tools/generate_audio.py",
+    "android:sync": "npm run build && npx cap sync android",
+    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug assembleRelease",
+    "android:aab": "npm run android:sync && cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.2.0",
+    "@capacitor/app": "^7.0.1",
+    "@capacitor/core": "^7.2.0",
+    "@capacitor/haptics": "^7.0.1",
+    "@capacitor/screen-orientation": "^7.0.1",
+    "@capacitor/status-bar": "^7.0.1",
+    "three": "^0.175.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.2.0",
+    "@types/node": "^22.14.0",
+    "@types/three": "^0.175.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.5",
+    "vitest": "^3.1.1",
+    "ws": "^8.18.1"
+  }
+}

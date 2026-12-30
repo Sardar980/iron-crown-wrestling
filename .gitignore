@@ -1,0 +1,11 @@
+node_modules/
+dist/
+tools/mpfb_cache/
+android/.gradle/
+android/build/
+android/app/build/
+*.log
+.DS_Store
+tests/e2e/screenshots/
+release/
+assets-hd-pack/

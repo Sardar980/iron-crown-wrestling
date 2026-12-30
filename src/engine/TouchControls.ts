@@ -1,0 +1,272 @@
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import type { ControlSettings, InputState } from '../types/game';
+
+export class TouchControls {
+  private keys = new Set<string>();
+  private touchButtons = new Set<string>();
+  private joyX = 0;
+  private joyZ = 0;
+  private joyActive = false;
+  private joyOrigin = { x: 0, y: 0 };
+  private joyPointerId: number | null = null;
+  private settings: ControlSettings;
+  private editMode = false;
+  private container: HTMLElement | null = null;
+  private knobEl: HTMLElement | null = null;
+  private onLayoutChange?: (settings: ControlSettings) => void;
+
+  // One-shot pulse latches so quick taps are never missed between frames
+  private pulseQueue = new Set<string>();
+
+  constructor(settings: ControlSettings, onLayoutChange?: (settings: ControlSettings) => void) {
+    this.settings = settings;
+    this.onLayoutChange = onLayoutChange;
+    this.bindKeyboard();
+  }
+
+  public updateSettings(settings: ControlSettings): void {
+    this.settings = settings;
+    this.applyButtonPositions();
+  }
+
+  public setEditMode(enabled: boolean): void {
+    this.editMode = enabled;
+    if (this.container) {
+      this.container.classList.toggle('hud-edit-mode', enabled);
+    }
+  }
+
+  public mount(container: HTMLElement): void {
+    this.container = container;
+    container.innerHTML = `
+      <div class="touch-joystick-zone" id="ic-joy-zone">
+        <div class="touch-joystick-base">
+          <div class="touch-joystick-knob" id="ic-joy-knob"></div>
+        </div>
+      </div>
+      <div class="touch-buttons-layer" id="ic-btn-layer">
+        ${this.renderBtn('strike', 'STRIKE', 'btn-strike')}
+        ${this.renderBtn('heavy', 'HEAVY', 'btn-heavy')}
+        ${this.renderBtn('grapple', 'GRAPPLE', 'btn-grapple')}
+        ${this.renderBtn('reverse', 'REVERSE', 'btn-reverse')}
+        ${this.renderBtn('finisher', 'FINISHER', 'btn-finisher')}
+        ${this.renderBtn('pin', 'PIN/SUB', 'btn-pin')}
+        ${this.renderBtn('action', 'ACT', 'btn-action')}
+        ${this.renderBtn('taunt', 'TAUNT', 'btn-taunt')}
+        ${this.renderBtn('switch', 'TAG/TGT', 'btn-switch')}
+      </div>
+    `;
+
+    this.knobEl = container.querySelector('#ic-joy-knob');
+    const joyZone = container.querySelector('#ic-joy-zone') as HTMLElement;
+    this.bindJoystick(joyZone);
+    this.bindButtons(container);
+    this.applyButtonPositions();
+  }
+
+  private renderBtn(id: string, label: string, cls: string): string {
+    return `<button type="button" class="touch-act-btn ${cls}" data-act="${id}">${label}</button>`;
+  }
+
+  private applyButtonPositions(): void {
+    if (!this.container) return;
+    const btns = this.container.querySelectorAll<HTMLElement>('.touch-act-btn');
+    btns.forEach((btn) => {
+      const id = btn.dataset.act!;
+      const cfg = this.settings.buttonLayout[id];
+      if (cfg) {
+        btn.style.left = `${cfg.xPct}%`;
+        btn.style.top = `${cfg.yPct}%`;
+        btn.style.transform = `translate(-50%, -50%) scale(${cfg.scale})`;
+      }
+    });
+  }
+
+  private bindJoystick(zone: HTMLElement): void {
+    const maxR = 46;
+    zone.addEventListener('pointerdown', (e) => {
+      if (this.editMode) return;
+      e.preventDefault();
+      zone.setPointerCapture(e.pointerId);
+      this.joyPointerId = e.pointerId;
+      this.joyActive = true;
+      const rect = zone.getBoundingClientRect();
+      this.joyOrigin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      this.updateJoy(e.clientX, e.clientY, maxR);
+    });
+    zone.addEventListener('pointermove', (e) => {
+      if (!this.joyActive || e.pointerId !== this.joyPointerId) return;
+      this.updateJoy(e.clientX, e.clientY, maxR);
+    });
+    const end = (e: PointerEvent) => {
+      if (e.pointerId !== this.joyPointerId) return;
+      this.joyActive = false;
+      this.joyPointerId = null;
+      this.joyX = 0;
+      this.joyZ = 0;
+      if (this.knobEl) this.knobEl.style.transform = 'translate(0px, 0px)';
+    };
+    zone.addEventListener('pointerup', end);
+    zone.addEventListener('pointercancel', end);
+  }
+
+  private updateJoy(cx: number, cy: number, maxR: number): void {
+    const dx = cx - this.joyOrigin.x;
+    const dy = cy - this.joyOrigin.y;
+    const dist = Math.hypot(dx, dy);
+    const clamped = Math.min(maxR, dist);
+    const ang = Math.atan2(dy, dx);
+    const kx = Math.cos(ang) * clamped;
+    const ky = Math.sin(ang) * clamped;
+    if (this.knobEl) this.knobEl.style.transform = `translate(${kx}px, ${ky}px)`;
+    const sens = this.settings.joystickSensitivity;
+    this.joyX = Math.max(-1, Math.min(1, (kx / maxR) * sens));
+    this.joyZ = Math.max(-1, Math.min(1, (ky / maxR) * sens));
+  }
+
+  private bindButtons(container: HTMLElement): void {
+    const btns = container.querySelectorAll<HTMLElement>('.touch-act-btn');
+    btns.forEach((btn) => {
+      const id = btn.dataset.act!;
+      let dragging = false;
+
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        btn.setPointerCapture(e.pointerId);
+        if (this.editMode) {
+          dragging = true;
+          return;
+        }
+        this.touchButtons.add(id);
+        this.pulseQueue.add(id);
+        btn.classList.add('pressed');
+        this.triggerHaptic(id === 'finisher' ? ImpactStyle.Heavy : ImpactStyle.Light);
+      });
+
+      btn.addEventListener('pointermove', (e) => {
+        if (!dragging || !this.editMode) return;
+        const rect = container.getBoundingClientRect();
+        const xPct = Math.max(8, Math.min(96, ((e.clientX - rect.left) / rect.width) * 100));
+        const yPct = Math.max(12, Math.min(92, ((e.clientY - rect.top) / rect.height) * 100));
+        if (this.settings.buttonLayout[id]) {
+          this.settings.buttonLayout[id].xPct = Math.round(xPct);
+          this.settings.buttonLayout[id].yPct = Math.round(yPct);
+          this.applyButtonPositions();
+        }
+      });
+
+      const release = () => {
+        if (dragging) {
+          dragging = false;
+          this.onLayoutChange?.(this.settings);
+          return;
+        }
+        this.touchButtons.delete(id);
+        btn.classList.remove('pressed');
+      };
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+    });
+  }
+
+  private bindKeyboard(): void {
+    window.addEventListener('keydown', (e) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+        return;
+      }
+      const code = e.code;
+      this.keys.add(code);
+      if (['KeyJ', 'KeyU', 'KeyK', 'KeyL', 'KeyF', 'KeyP', 'KeyE', 'KeyT', 'KeyQ', 'Space', 'Numpad1', 'Numpad2', 'Numpad3', 'Numpad0'].includes(code)) {
+        this.pulseQueue.add(code);
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code);
+    });
+  }
+
+  public samplePlayer1(): InputState {
+    let mx = this.joyX;
+    let mz = this.joyZ;
+    if (this.keys.has('KeyA')) mx -= 1;
+    if (this.keys.has('KeyD')) mx += 1;
+    if (this.keys.has('KeyW')) mz -= 1;
+    if (this.keys.has('KeyS')) mz += 1;
+
+    // Optional Gamepad 0 support
+    const gp = navigator.getGamepads?.()?.[0];
+    if (gp) {
+      if (Math.abs(gp.axes[0]) > 0.18) mx = gp.axes[0];
+      if (Math.abs(gp.axes[1]) > 0.18) mz = gp.axes[1];
+    }
+
+    const consume = (touchKey: string, keyCode: string, gpBtn?: number): boolean => {
+      const pulsed = this.pulseQueue.has(touchKey) || this.pulseQueue.has(keyCode);
+      this.pulseQueue.delete(touchKey);
+      this.pulseQueue.delete(keyCode);
+      const gpHit = gpBtn !== undefined && Boolean(gp?.buttons[gpBtn]?.pressed);
+      return pulsed || gpHit;
+    };
+
+    const reverseHeld = this.touchButtons.has('reverse') || this.keys.has('KeyL') || Boolean(gp?.buttons[4]?.pressed);
+    const sprintHeld = this.keys.has('ShiftLeft') || Math.hypot(mx, mz) > 0.88 || Boolean(gp?.buttons[5]?.pressed);
+
+    return {
+      moveX: Math.max(-1, Math.min(1, mx)),
+      moveZ: Math.max(-1, Math.min(1, mz)),
+      sprint: sprintHeld,
+      strike: consume('strike', 'KeyJ', 2),
+      heavyStrike: consume('heavy', 'KeyU', 3),
+      grapple: consume('grapple', 'KeyK', 0),
+      reverse: consume('reverse', 'KeyL', 4) || reverseHeld,
+      finisher: consume('finisher', 'KeyF', 1) || consume('finisher', 'Space'),
+      pin: consume('pin', 'KeyP', 6),
+      taunt: consume('taunt', 'KeyT', 7),
+      contextAction: consume('action', 'KeyE', 8),
+      switchTarget: consume('switch', 'KeyQ', 9),
+    };
+  }
+
+  public samplePlayer2(): InputState {
+    let mx = 0;
+    let mz = 0;
+    if (this.keys.has('ArrowLeft')) mx -= 1;
+    if (this.keys.has('ArrowRight')) mx += 1;
+    if (this.keys.has('ArrowUp')) mz -= 1;
+    if (this.keys.has('ArrowDown')) mz += 1;
+
+    const gp = navigator.getGamepads?.()?.[1];
+    if (gp) {
+      if (Math.abs(gp.axes[0]) > 0.18) mx = gp.axes[0];
+      if (Math.abs(gp.axes[1]) > 0.18) mz = gp.axes[1];
+    }
+
+    const consume = (code: string, gpBtn?: number): boolean => {
+      const p = this.pulseQueue.has(code);
+      this.pulseQueue.delete(code);
+      return p || (gpBtn !== undefined && Boolean(gp?.buttons[gpBtn]?.pressed));
+    };
+
+    return {
+      moveX: mx,
+      moveZ: mz,
+      sprint: this.keys.has('ShiftRight') || Math.hypot(mx, mz) > 0.9,
+      strike: consume('Numpad1', 2),
+      heavyStrike: consume('Numpad2', 3),
+      grapple: consume('Numpad3', 0),
+      reverse: this.keys.has('Numpad0') || Boolean(gp?.buttons[4]?.pressed),
+      finisher: this.keys.has('Enter') || Boolean(gp?.buttons[1]?.pressed),
+      pin: this.keys.has('Period') || Boolean(gp?.buttons[6]?.pressed),
+      taunt: this.keys.has('Slash'),
+      contextAction: this.keys.has('Comma'),
+      switchTarget: this.keys.has('Quote'),
+    };
+  }
+
+  private triggerHaptic(style: ImpactStyle): void {
+    if (!this.settings.hapticsEnabled) return;
+    Haptics.impact({ style }).catch(() => {
+      // web fallback no-op
+    });
+  }
+}

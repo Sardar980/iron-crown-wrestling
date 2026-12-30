@@ -1,0 +1,201 @@
+{
+  "models": [
+    {
+      "id": "vektor-kron",
+      "file": "assets/models/vektor-kron.glb",
+      "bytes": 1251836,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "marcus-vance",
+      "file": "assets/models/marcus-vance.glb",
+      "bytes": 1226648,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "darius-cole",
+      "file": "assets/models/darius-cole.glb",
+      "bytes": 1238912,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "bram-lindqvist",
+      "file": "assets/models/bram-lindqvist.glb",
+      "bytes": 1261328,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "julian-mercer",
+      "file": "assets/models/julian-mercer.glb",
+      "bytes": 1250368,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "kenji-takahashi",
+      "file": "assets/models/kenji-takahashi.glb",
+      "bytes": 1248608,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "rafael-delgado",
+      "file": "assets/models/rafael-delgado.glb",
+      "bytes": 1257036,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "zane-morales",
+      "file": "assets/models/zane-morales.glb",
+      "bytes": 1251316,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "devon-carter",
+      "file": "assets/models/devon-carter.glb",
+      "bytes": 1238484,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "tariq-al-mansoor",
+      "file": "assets/models/tariq-al-mansoor.glb",
+      "bytes": 1248208,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "jax-holloway",
+      "file": "assets/models/jax-holloway.glb",
+      "bytes": 1256480,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "rico-vega",
+      "file": "assets/models/rico-vega.glb",
+      "bytes": 1254088,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "callum-macleod",
+      "file": "assets/models/callum-macleod.glb",
+      "bytes": 1264348,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "owen-macleod",
+      "file": "assets/models/owen-macleod.glb",
+      "bytes": 1251072,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "valeria-sterling",
+      "file": "assets/models/valeria-sterling.glb",
+      "bytes": 1263264,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "nadia-volkov",
+      "file": "assets/models/nadia-volkov.glb",
+      "bytes": 1257992,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "sora-hayashi",
+      "file": "assets/models/sora-hayashi.glb",
+      "bytes": 1265792,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "camila-reyes",
+      "file": "assets/models/camila-reyes.glb",
+      "bytes": 1259948,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "brianna-brooks",
+      "file": "assets/models/brianna-brooks.glb",
+      "bytes": 1246132,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "tessa-brooks",
+      "file": "assets/models/tessa-brooks.glb",
+      "bytes": 1247988,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "amara-okafor",
+      "file": "assets/models/amara-okafor.glb",
+      "bytes": 1232004,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "elena-novak",
+      "file": "assets/models/elena-novak.glb",
+      "bytes": 1262660,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "ref-callahan",
+      "file": "assets/models/ref-callahan.glb",
+      "bytes": 1257420,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "announcer-claire",
+      "file": "assets/models/announcer-claire.glb",
+      "bytes": 1214468,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "performer-stage-f",
+      "file": "assets/models/performer-stage-f.glb",
+      "bytes": 1264992,
+      "triangles": 27428,
+      "bones": 23
+    },
+    {
+      "id": "manager-suit",
+      "file": "assets/models/manager-suit.glb",
+      "bytes": 1215636,
+      "triangles": 27428,
+      "bones": 23
+    }
+  ],
+  "textures": [
+    {
+      "file": "assets/textures/ring_apron.jpg",
+      "bytes": 20691
+    },
+    {
+      "file": "assets/textures/ring_canvas.jpg",
+      "bytes": 261572
+    },
+    {
+      "file": "assets/textures/ringside_mat.jpg",
+      "bytes": 44383
+    }
+  ],
+  "hd_pack": []
+}
