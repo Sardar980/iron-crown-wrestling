@@ -7,5 +7,4 @@ android/app/build/
 *.log
 .DS_Store
 tests/e2e/screenshots/
-release/
 assets-hd-pack/
