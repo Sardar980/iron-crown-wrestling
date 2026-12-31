@@ -93,14 +93,16 @@ export class CharacterSystem {
         const upgraded = mats.map((m) => {
           const cloneMat = m.clone() as THREE.MeshStandardMaterial;
           if (cloneMat.name === 'SkinAndGearPBR') {
-            cloneMat.envMapIntensity = 0.92;
+            cloneMat.envMapIntensity = 0.48;
+            cloneMat.roughness = 0.66;
+            cloneMat.metalness = 0.04;
             if (!defaultAlbedoMap && cloneMat.map) {
               defaultAlbedoMap = cloneMat.map;
             }
             if (profile.isCustom && profile.appearance) {
               const [r, g, b] = profile.appearance.primaryColor;
               cloneMat.emissive = new THREE.Color(r / 255, g / 255, b / 255);
-              cloneMat.emissiveIntensity = 0.05;
+              cloneMat.emissiveIntensity = 0.04;
             }
           }
           cloneMat.needsUpdate = true;
@@ -297,7 +299,7 @@ export class CharacterSystem {
   public setDamageAndSweat(inst: CharacterInstance, healthRatio: number, staminaRatio: number, hitFlash: number, camDist = 6): void {
     const flash = Math.max(0, Math.min(1, hitFlash));
     const fatigue = 1 - Math.min(healthRatio, staminaRatio * 0.8 + 0.2);
-    const sweatRough = Math.max(0.20, 0.44 - fatigue * 0.22);
+    const sweatRough = Math.max(0.48, 0.66 - fatigue * 0.18);
 
     for (const sm of inst.skinnedMeshes) {
       sm.castShadow = camDist < 19; // LOD shadow culling for distant stage characters

@@ -44,15 +44,15 @@ function connectClient(url) {
 async function run() {
   const { server, port } = await createMultiplayerServer(0);
   const url = `ws://127.0.0.1:${port}`;
-  console.log(`[MP TEST v1.1.0] Started test server on ${url}`);
+  console.log(`[MP TEST v2.0.0] Started test server on ${url}`);
 
   try {
     // 1. Health endpoint check
     const healthRes = await fetch(`http://127.0.0.1:${port}/health`);
     const health = await healthRes.json();
     assert.strictEqual(health.status, 'ok');
-    assert.strictEqual(health.version, '1.1.0');
-    console.log('  [PASS] HTTP /health endpoint (v1.1.0)');
+    assert.strictEqual(health.version, '2.0.0');
+    console.log('  [PASS] HTTP /health endpoint (v2.0.0)');
 
     // 2. 2v2 Tag Team (4 players) LAN room with team balancing & outfit sync
     const tClients = [];
@@ -176,7 +176,7 @@ async function run() {
     reClient.close();
     m1.close();
     m2.close();
-    console.log('\nALL v1.1.0 MULTIPLAYER TESTS PASSED (1v1, 2v2, 3v3, TAG SYNC, RECONNECT, ANTI-CHEAT)!');
+    console.log('\nALL v2.0.0 MULTIPLAYER TESTS PASSED (1v1, 2v2, 3v3, TAG SYNC, RECONNECT, ANTI-CHEAT)!');
   } finally {
     server.close();
   }

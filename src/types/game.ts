@@ -135,6 +135,7 @@ export type MatchTypeId =
   | 'iron_hell_cell'
   | 'ladder'
   | 'tables'
+  | 'tlc'
   | 'no_dq'
   | 'falls_count_anywhere'
   | 'submission'
@@ -142,6 +143,8 @@ export type MatchTypeId =
   | 'last_man_standing'
   | 'elimination'
   | 'championship';
+
+export type MatchUiGroup = 'standard' | 'weapons' | 'hardcore' | 'cage' | 'special';
 
 export interface MatchRules {
   pinfall: boolean;
@@ -167,6 +170,7 @@ export interface MatchTypeConfig {
   id: MatchTypeId;
   name: string;
   category: 'standard' | 'special';
+  uiGroup: MatchUiGroup;
   description: string;
   minParticipants: number;
   maxParticipants: number;
@@ -216,13 +220,14 @@ export interface WeaponEntity {
 }
 
 export interface AudioSettings {
+  entranceMusic: number;
   music: number;
   crowd: number;
   commentary: number;
   announcer: number;
   sfx: number;
   menu: number;
-  announcerVoice: 'female_synth' | 'male_synth';
+  announcerVoice: 'stinger_only' | 'female_synth' | 'male_synth';
 }
 
 export interface TouchLayoutButton {
@@ -237,6 +242,7 @@ export interface ControlSettings {
   hapticsEnabled: boolean;
   autoLandscape: boolean;
   showControlHints: boolean;
+  showTouchControlsOnDesktop: boolean;
   buttonLayout: Record<string, TouchLayoutButton>;
 }
 

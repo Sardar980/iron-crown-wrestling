@@ -24,7 +24,7 @@ class MemoryStorage {
   clear() { this.map.clear(); }
 }
 
-describe('IRON CROWN: WRESTLING REVOLUTION v1.1.0 — Core Systems Suite', () => {
+describe('IRON CROWN: WRESTLING REVOLUTION v2.0.0 — Core Systems Suite', () => {
   beforeEach(() => {
     (globalThis as unknown as { localStorage: MemoryStorage }).localStorage = new MemoryStorage();
   });
@@ -108,14 +108,44 @@ describe('IRON CROWN: WRESTLING REVOLUTION v1.1.0 — Core Systems Suite', () =>
     }
   });
 
-  it('defines all 21 standard and special playable match types + 7 arenas (incl. Weekly TV & Grand Stadium)', () => {
+  it('defines all 22 standard and special playable match types (incl. TLC) across 5 UI categories + 7 arenas', () => {
     const types = Object.values(MATCH_TYPES);
-    expect(types.length).toBe(21);
+    expect(types.length).toBe(22);
     expect(types.filter((m) => m.category === 'standard').length).toBe(8);
-    expect(types.filter((m) => m.category === 'special').length).toBe(13);
+    expect(types.filter((m) => m.category === 'special').length).toBe(14);
+    expect(MATCH_TYPES.tlc).toBeDefined();
+    expect(MATCH_TYPES.tlc.uiGroup).toBe('weapons');
+    expect(MATCH_TYPES.tlc.rules.ladderObjective).toBe(true);
+    expect(MATCH_TYPES.tlc.rules.weaponsEnabled).toBe(true);
+    const groups = new Set(types.map((m) => m.uiGroup));
+    expect(groups.has('standard')).toBe(true);
+    expect(groups.has('weapons')).toBe(true);
+    expect(groups.has('hardcore')).toBe(true);
+    expect(groups.has('cage')).toBe(true);
+    expect(groups.has('special')).toBe(true);
     expect(Object.keys(ARENAS).length).toBe(7);
     expect(ARENAS.iron_pulse_weekly.venueStyle).toBe('tv_flagship');
     expect(ARENAS.grand_crown_stadium.venueStyle).toBe('mega_stadium');
+  });
+
+  it('uses humanoid crowd meshes (ZERO CapsuleGeometry pills) and 7 independent audio channels with robotic TTS disabled by default', () => {
+    const arenaSrc = fs.readFileSync(path.join(ROOT, 'src/arenas/ArenaSystem.ts'), 'utf8');
+    expect(arenaSrc.includes('CapsuleGeometry')).toBe(false);
+    expect(arenaSrc.includes('crowdTorso')).toBe(true);
+    expect(arenaSrc.includes('crowdHead')).toBe(true);
+    expect(arenaSrc.includes('crowdArmL')).toBe(true);
+
+    const save = new SaveSystem();
+    const settings = save.loadSettings();
+    expect(settings.audio.announcerVoice).toBe('stinger_only');
+    expect(typeof settings.audio.entranceMusic).toBe('number');
+    expect(typeof settings.audio.music).toBe('number');
+    expect(typeof settings.audio.sfx).toBe('number');
+    expect(typeof settings.audio.announcer).toBe('number');
+    expect(typeof settings.audio.crowd).toBe('number');
+    expect(typeof settings.audio.commentary).toBe('number');
+    expect(typeof settings.audio.menu).toBe('number');
+    expect(settings.controls.showTouchControlsOnDesktop).toBe(false);
   });
 
   it('resolves complete move set including Kendo Stick, Sledgehammer, double-team, signatures, and finishers', () => {

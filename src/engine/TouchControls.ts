@@ -26,6 +26,23 @@ export class TouchControls {
     this.bindKeyboard();
   }
 
+  public isTouchDevice(): boolean {
+    try {
+      return (
+        window.matchMedia('(pointer: coarse)').matches ||
+        'ontouchstart' in window ||
+        (navigator.maxTouchPoints ?? 0) > 0 ||
+        /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  public shouldShowTouchOverlay(): boolean {
+    return this.editMode || this.isTouchDevice() || Boolean(this.settings.showTouchControlsOnDesktop);
+  }
+
   public updateSettings(settings: ControlSettings): void {
     this.settings = settings;
     this.applyButtonPositions();
@@ -45,15 +62,15 @@ export class TouchControls {
         </div>
       </div>
       <div class="touch-buttons-layer" id="ic-btn-layer">
-        ${this.renderBtn('strike', 'STRIKE', 'btn-strike')}
-        ${this.renderBtn('heavy', 'HEAVY', 'btn-heavy')}
-        ${this.renderBtn('grapple', 'GRAPPLE', 'btn-grapple')}
-        ${this.renderBtn('reverse', 'REVERSE', 'btn-reverse')}
-        ${this.renderBtn('finisher', 'FINISHER', 'btn-finisher')}
-        ${this.renderBtn('pin', 'PIN/SUB', 'btn-pin')}
-        ${this.renderBtn('action', 'ACT', 'btn-action')}
-        ${this.renderBtn('taunt', 'TAUNT', 'btn-taunt')}
-        ${this.renderBtn('switch', 'TAG/TGT', 'btn-switch')}
+        ${this.renderBtn('strike', '&#9889;', 'HIT', 'btn-strike')}
+        ${this.renderBtn('heavy', '&#128165;', 'HVY', 'btn-heavy')}
+        ${this.renderBtn('grapple', '&#129309;', 'GRP', 'btn-grapple')}
+        ${this.renderBtn('reverse', '&#128737;', 'REV', 'btn-reverse')}
+        ${this.renderBtn('finisher', '&#9733;', 'FIN', 'btn-finisher')}
+        ${this.renderBtn('pin', '1-3', 'PIN', 'btn-pin')}
+        ${this.renderBtn('action', '&#9874;', 'ACT', 'btn-action')}
+        ${this.renderBtn('taunt', '&#9994;', 'TNT', 'btn-taunt')}
+        ${this.renderBtn('switch', '&#8646;', 'TAG', 'btn-switch')}
       </div>
     `;
 
@@ -64,8 +81,8 @@ export class TouchControls {
     this.applyButtonPositions();
   }
 
-  private renderBtn(id: string, label: string, cls: string): string {
-    return `<button type="button" class="touch-act-btn ${cls}" data-act="${id}">${label}</button>`;
+  private renderBtn(id: string, icon: string, label: string, cls: string): string {
+    return `<button type="button" class="touch-act-btn ${cls}" data-act="${id}"><span class="tb-ico">${icon}</span><span class="tb-lbl">${label}</span></button>`;
   }
 
   private applyButtonPositions(): void {

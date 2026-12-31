@@ -6,6 +6,7 @@ export class AudioSystem {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private channelGains: Record<AudioChannel, GainNode | null> = {
+    entranceMusic: null,
     music: null,
     crowd: null,
     commentary: null,
@@ -18,13 +19,14 @@ export class AudioSystem {
   private activeMusic: { src: AudioBufferSourceNode; gain: GainNode; track: string } | null = null;
   private activeCrowd: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
   private settings: AudioSettings = {
-    music: 0.72,
-    crowd: 0.68,
-    commentary: 0.85,
-    announcer: 0.90,
-    sfx: 0.92,
-    menu: 0.75,
-    announcerVoice: 'female_synth',
+    entranceMusic: 0.80,
+    music: 0.65,
+    crowd: 0.72,
+    commentary: 0.78,
+    announcer: 0.85,
+    sfx: 0.94,
+    menu: 0.70,
+    announcerVoice: 'stinger_only',
   };
   private unlocked = false;
   private muted = false;
@@ -106,11 +108,13 @@ export class AudioSystem {
     return p;
   }
 
-  public async playMusic(trackName: string, loop = true, volume = 1.0): Promise<void> {
+  public async playMusic(trackName: string, loop = true, volume = 1.0, isEntrance?: boolean): Promise<void> {
     if (this.activeMusic?.track === trackName) return;
     this.stopMusic(0.25);
     const buf = await this.loadTrack(trackName);
-    if (!buf || !this.ctx || !this.channelGains.music) return;
+    const chan: AudioChannel = (isEntrance ?? trackName.startsWith('theme_')) ? 'entranceMusic' : 'music';
+    const targetGain = this.channelGains[chan] ?? this.channelGains.music;
+    if (!buf || !this.ctx || !targetGain) return;
     try {
       const src = this.ctx.createBufferSource();
       src.buffer = buf;
@@ -119,7 +123,7 @@ export class AudioSystem {
       gain.gain.setValueAtTime(0.001, this.ctx.currentTime);
       gain.gain.linearRampToValueAtTime(volume, this.ctx.currentTime + 0.35);
       src.connect(gain);
-      gain.connect(this.channelGains.music);
+      gain.connect(targetGain);
       src.start();
       this.activeMusic = { src, gain, track: trackName };
     } catch {

@@ -80,7 +80,7 @@ export function createMultiplayerServer(port = PORT) {
         JSON.stringify({
           status: 'ok',
           game: 'IRON CROWN: WRESTLING REVOLUTION',
-          version: '1.1.0',
+          version: '2.0.0',
           maxPlayersPerRoom: 6,
           supportedTeamModes: ['1v1', '2v2', '3v3', 'mixed_tag', 'triple_threat', 'fatal_four_way'],
           rooms: rooms.size,

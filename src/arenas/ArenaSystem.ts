@@ -32,10 +32,24 @@ export class ArenaSystem {
   private titantronSubtitle = 'WRESTLING REVOLUTION';
   private titantronColors: [string, string] = ['#d4af37', '#b91c1c'];
 
-  private crowdInstanced: THREE.InstancedMesh | null = null;
-  private crowdBaseMatrices: Array<{ x: number; y: number; z: number; ry: number; phase: number }> = [];
+  private crowdTorso: THREE.InstancedMesh | null = null;
+  private crowdHead: THREE.InstancedMesh | null = null;
+  private crowdHair: THREE.InstancedMesh | null = null;
+  private crowdArmL: THREE.InstancedMesh | null = null;
+  private crowdArmR: THREE.InstancedMesh | null = null;
+  private crowdFlashes: THREE.InstancedMesh | null = null;
+  private crowdBaseData: Array<{
+    x: number;
+    y: number;
+    z: number;
+    ry: number;
+    phase: number;
+    heightScale: number;
+    standing: boolean;
+  }> = [];
+  private flashPositions: Array<{ x: number; y: number; z: number; phase: number; speed: number }> = [];
   private crowdDummy = new THREE.Object3D();
-  private crowdExcitement = 0.25;
+  private crowdExcitement = 0.28;
 
   private spotLights: THREE.SpotLight[] = [];
   private spotCones: THREE.Mesh[] = [];
@@ -87,18 +101,28 @@ export class ArenaSystem {
     matTex.wrapS = matTex.wrapT = THREE.RepeatWrapping;
     matTex.repeat.set(8, 8);
 
-    // 1. Lighting Rig
-    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x111827, arena.ambientIntensity);
+    // 1. Dramatic Arena Lighting Rig (Dark Upper Rafters + Focused Overhead Ring Spots + Shoulder/Face Rim Light)
+    const hemi = new THREE.HemisphereLight(0x93c5fd, 0x05070e, Math.min(0.42, arena.ambientIntensity * 0.45));
     this.group.add(hemi);
 
-    const key = new THREE.DirectionalLight(new THREE.Color(arena.spotlightColor), 2.15);
-    key.position.set(5, 16, 7);
-    key.castShadow = quality !== 'low';
+    // Primary overhead ring spotlight cone illuminating the ring canvas & wrestlers sharply
+    const ringOverhead = new THREE.SpotLight(0xfff4e0, 88, 30, Math.PI / 3.8, 0.58, 1.15);
+    ringOverhead.position.set(0, 14.5, 0.5);
+    ringOverhead.target.position.set(0, RING_DECK_Y, 0);
+    ringOverhead.castShadow = quality !== 'low';
     const smSize = quality === 'ultra' ? 2048 : quality === 'high' ? 1024 : 512;
+    ringOverhead.shadow.mapSize.set(smSize, smSize);
+    ringOverhead.shadow.bias = -0.0004;
+    this.group.add(ringOverhead, ringOverhead.target);
+
+    // Crisp key directional light for soft shadow depth without washing out the arena
+    const key = new THREE.DirectionalLight(new THREE.Color(arena.spotlightColor), 1.35);
+    key.position.set(4.5, 14.0, 5.5);
+    key.castShadow = quality !== 'low';
     key.shadow.mapSize.set(smSize, smSize);
     key.shadow.camera.near = 2;
-    key.shadow.camera.far = 36;
-    const d = 11;
+    key.shadow.camera.far = 34;
+    const d = 10;
     key.shadow.camera.left = -d;
     key.shadow.camera.right = d;
     key.shadow.camera.top = d;
@@ -107,30 +131,38 @@ export class ArenaSystem {
     this.group.add(key);
     this.keyLight = key;
 
-    const rim = new THREE.DirectionalLight(new THREE.Color(arena.primaryColor), 1.1);
-    rim.position.set(-7, 10, -10);
+    // Dramatic warm/colored rim light sculpting wrestlers' shoulders, jawlines & hair
+    const rim = new THREE.DirectionalLight(new THREE.Color(arena.primaryColor), 1.45);
+    rim.position.set(-6.5, 8.5, -9.5);
     this.group.add(rim);
 
-    const frontFill = new THREE.DirectionalLight(0xfff8eb, 1.12);
-    frontFill.position.set(1.5, 6.5, 11.5);
+    // Cool subtle secondary rim on opposite shoulder
+    const coolRim = new THREE.DirectionalLight(0x60a5fa, 0.65);
+    coolRim.position.set(7.5, 6.2, -6.0);
+    this.group.add(coolRim);
+
+    // Gentle front face fill so faces remain readable without plastic glare
+    const frontFill = new THREE.DirectionalLight(0xfff1dc, 0.42);
+    frontFill.position.set(1.2, 4.8, 10.5);
     this.group.add(frontFill);
 
-    const stageSpot = new THREE.SpotLight(0xfff7e6, 38, 28, Math.PI / 4, 0.45, 1.0);
-    stageSpot.position.set(0, 8.8, -13.5);
-    stageSpot.target.position.set(0, 1.5, -19.2);
+    // Entrance stage & ramp tracking spotlight
+    const stageSpot = new THREE.SpotLight(0xfff2db, 52, 32, Math.PI / 3.8, 0.52, 1.05);
+    stageSpot.position.set(0, 9.5, -13.0);
+    stageSpot.target.position.set(0, 1.4, -19.2);
     this.group.add(stageSpot, stageSpot.target);
 
-    // 4 Corner overhead spotlights + volumetric cones
+    // 4 Corner overhead arena truss spotlights + subtle volumetric haze cones
     const spotPositions: Array<[number, number, number]> = [
-      [-6.5, 13.5, -6.5],
-      [6.5, 13.5, -6.5],
-      [-6.5, 13.5, 6.5],
-      [6.5, 13.5, 6.5],
+      [-6.8, 14.0, -6.8],
+      [6.8, 14.0, -6.8],
+      [-6.8, 14.0, 6.8],
+      [6.8, 14.0, 6.8],
     ];
-    const coneGeo = new THREE.ConeGeometry(4.2, 14, 20, 1, true);
+    const coneGeo = new THREE.ConeGeometry(4.6, 15.2, 20, 1, true);
     spotPositions.forEach(([sx, sy, sz], idx) => {
       const col = idx % 2 === 0 ? arena.primaryColor : arena.accentColor;
-      const sl = new THREE.SpotLight(new THREE.Color(col), 25, 36, Math.PI / 5, 0.55, 1.2);
+      const sl = new THREE.SpotLight(new THREE.Color(col), 22, 32, Math.PI / 5.2, 0.62, 1.3);
       sl.position.set(sx, sy, sz);
       sl.target.position.set(0, RING_DECK_Y, 0);
       this.group.add(sl, sl.target);
@@ -140,7 +172,7 @@ export class ArenaSystem {
         const coneMat = new THREE.MeshBasicMaterial({
           color: new THREE.Color(col),
           transparent: true,
-          opacity: 0.045,
+          opacity: 0.038,
           side: THREE.DoubleSide,
           depthWrite: false,
           blending: THREE.AdditiveBlending,
@@ -153,6 +185,17 @@ export class ArenaSystem {
         this.spotCones.push(cone);
       }
     });
+
+    // Dark Upper Stadium Rafters Dome/Ceiling Enclosure
+    if (!this.isMegaStadium) {
+      const roof = new THREE.Mesh(
+        new THREE.PlaneGeometry(76, 76),
+        new THREE.MeshBasicMaterial({ color: 0x030409, side: THREE.DoubleSide })
+      );
+      roof.rotation.x = Math.PI / 2;
+      roof.position.y = 18.5;
+      this.group.add(roof);
+    }
 
     // 2. Arena Floor
     const floorSize = this.isMegaStadium ? 92 : 58;
@@ -555,86 +598,301 @@ export class ArenaSystem {
   private buildAnimatedCrowd(arena: ArenaConfig, quality: GraphicsQuality): void {
     const baseTiers = quality === 'low' ? 3 : quality === 'medium' ? 5 : 7;
     const tiers = this.isMegaStadium ? baseTiers + 3 : baseTiers;
-    const perTierSide = quality === 'low' ? 14 : quality === 'medium' ? 20 : this.isMegaStadium ? 30 : 24;
-    const positions: Array<{ x: number; y: number; z: number; ry: number; phase: number; color: THREE.Color }> = [];
+    const perTierSide = quality === 'low' ? 14 : quality === 'medium' ? 20 : this.isMegaStadium ? 28 : 22;
 
-    const palette = [
-      new THREE.Color(arena.primaryColor),
-      new THREE.Color(arena.accentColor),
-      new THREE.Color('#334155'),
-      new THREE.Color('#475569'),
-      new THREE.Color('#1e293b'),
-      new THREE.Color('#991b1b'),
-      new THREE.Color('#1d4ed8'),
-      new THREE.Color('#cbd5e1'),
+    interface SpecEntry {
+      x: number;
+      y: number;
+      z: number;
+      ry: number;
+      phase: number;
+      heightScale: number;
+      standing: boolean;
+      shirtColor: THREE.Color;
+      skinColor: THREE.Color;
+      hairColor: THREE.Color;
+    }
+
+    const specs: SpecEntry[] = [];
+
+    // Realistic dark arena audience apparel (charcoal, navy, slate, muted burgundy, olive, black graphic tees — ZERO neon pills)
+    const shirtPalette = [
+      new THREE.Color('#141821'),
+      new THREE.Color('#1e2433'),
+      new THREE.Color('#272b36'),
+      new THREE.Color('#172133'),
+      new THREE.Color('#2d1b22'),
+      new THREE.Color('#1f2924'),
+      new THREE.Color('#2b2620'),
+      new THREE.Color('#333b4a'),
+      new THREE.Color('#11131a'),
+      new THREE.Color(arena.primaryColor).multiplyScalar(0.28),
+    ];
+    const skinPalette = [
+      new THREE.Color('#d8b094'),
+      new THREE.Color('#c29474'),
+      new THREE.Color('#a47152'),
+      new THREE.Color('#7a4e37'),
+      new THREE.Color('#e2c2a8'),
+      new THREE.Color('#8e5c40'),
+    ];
+    const hairPalette = [
+      new THREE.Color('#121010'),
+      new THREE.Color('#2a1d15'),
+      new THREE.Color('#4a3321'),
+      new THREE.Color('#1a1817'),
+      new THREE.Color('#6b5336'),
+      new THREE.Color('#38383d'),
     ];
 
-    const riserMat = new THREE.MeshStandardMaterial({ color: 0x090c14, roughness: 0.92 });
-    const spreadSpan = this.isMegaStadium ? 17.5 : 12.2;
+    const riserMat = new THREE.MeshStandardMaterial({ color: 0x06080e, roughness: 0.96, metalness: 0.04 });
+    const spreadSpan = this.isMegaStadium ? 17.5 : 12.6;
+    let seed = 17;
+    const nextRand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
     for (let t = 0; t < tiers; t++) {
-      const dist = 10.6 + t * 1.45;
-      const y = 0.55 + t * 0.85;
+      const dist = 10.4 + t * 1.42;
+      const y = 0.55 + t * 0.86;
       const riserLen = this.isMegaStadium ? 38 : 28;
-      const riserL = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.85, riserLen), riserMat);
-      riserL.position.set(-dist, y - 0.42, 1);
-      const riserR = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.85, riserLen), riserMat);
-      riserR.position.set(dist, y - 0.42, 1);
-      const riserF = new THREE.Mesh(new THREE.BoxGeometry(riserLen, 0.85, 1.35), riserMat);
-      riserF.position.set(0, y - 0.42, dist);
+      const riserL = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.86, riserLen), riserMat);
+      riserL.position.set(-dist, y - 0.43, 1);
+      const riserR = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.86, riserLen), riserMat);
+      riserR.position.set(dist, y - 0.43, 1);
+      const riserF = new THREE.Mesh(new THREE.BoxGeometry(riserLen, 0.86, 1.35), riserMat);
+      riserF.position.set(0, y - 0.43, dist);
       this.group.add(riserL, riserR, riserF);
+
+      // Darken upper tiers progressively so crowd melts naturally into atmospheric stadium haze
+      const tierShade = Math.max(0.45, 1.0 - t * 0.075);
 
       for (let i = 0; i < perTierSide; i++) {
         const frac = (i / (perTierSide - 1)) * 2 - 1;
-        const spread = frac * spreadSpan;
-        positions.push({ x: -dist, y, z: spread, ry: Math.PI / 2, phase: i * 0.7 + t, color: palette[(t * 7 + i * 3) % palette.length] });
-        positions.push({ x: dist, y, z: spread, ry: -Math.PI / 2, phase: i * 0.9 + t, color: palette[(t * 5 + i * 2) % palette.length] });
-        positions.push({ x: spread, y, z: dist, ry: Math.PI, phase: i * 0.6 + t, color: palette[(t * 3 + i * 5) % palette.length] });
+        const spread = frac * spreadSpan + (nextRand() - 0.5) * 0.28;
+        const sides: Array<[number, number, number]> = [
+          [-dist + (nextRand() - 0.5) * 0.2, spread, Math.PI / 2],
+          [dist + (nextRand() - 0.5) * 0.2, spread, -Math.PI / 2],
+          [spread, dist + (nextRand() - 0.5) * 0.2, Math.PI],
+        ];
+        for (const [sx, sz, ry] of sides) {
+          const shirt = shirtPalette[Math.floor(nextRand() * shirtPalette.length)].clone().multiplyScalar(tierShade);
+          const skin = skinPalette[Math.floor(nextRand() * skinPalette.length)].clone().multiplyScalar(tierShade * 0.88);
+          const hair = hairPalette[Math.floor(nextRand() * hairPalette.length)].clone().multiplyScalar(tierShade);
+          specs.push({
+            x: sx,
+            y,
+            z: sz,
+            ry: ry + (nextRand() - 0.5) * 0.24,
+            phase: nextRand() * Math.PI * 2,
+            heightScale: 0.88 + nextRand() * 0.22,
+            standing: t < 2 || nextRand() > 0.55,
+            shirtColor: shirt,
+            skinColor: skin,
+            hairColor: hair,
+          });
+        }
       }
     }
 
-    const fanGeo = new THREE.CapsuleGeometry(0.21, 0.52, 4, 7);
-    const fanMat = new THREE.MeshStandardMaterial({ roughness: 0.84, metalness: 0.05 });
-    const inst = new THREE.InstancedMesh(fanGeo, fanMat, positions.length);
-    this.crowdBaseMatrices = [];
-    positions.forEach((p, idx) => {
-      this.crowdDummy.position.set(p.x, p.y + 0.5, p.z);
-      this.crowdDummy.rotation.set(0, p.ry, 0);
-      this.crowdDummy.scale.set(1, 0.9 + (idx % 5) * 0.05, 1);
-      this.crowdDummy.updateMatrix();
-      inst.setMatrixAt(idx, this.crowdDummy.matrix);
-      inst.setColorAt(idx, p.color);
-      this.crowdBaseMatrices.push({ x: p.x, y: p.y + 0.5, z: p.z, ry: p.ry, phase: p.phase });
-    });
-    inst.instanceMatrix.needsUpdate = true;
-    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-    this.crowdInstanced = inst;
-    this.group.add(inst);
+    const count = specs.length;
 
-    // Crowd Signs
+    // 1. Humanoid Torso + Broad Shoulders (tapered chest geometry — ZERO capsules/pills)
+    const torsoGeo = new THREE.CylinderGeometry(0.19, 0.145, 0.54, 6);
+    torsoGeo.scale(1.18, 1.0, 0.62);
+    const torsoMat = new THREE.MeshStandardMaterial({ roughness: 0.90, metalness: 0.02 });
+    const torsoMesh = new THREE.InstancedMesh(torsoGeo, torsoMat, count);
+
+    // 2. Distinct Humanoid Head + Neck
+    const headGeo = new THREE.SphereGeometry(0.115, 7, 6);
+    headGeo.scale(0.92, 1.12, 0.96);
+    const headMat = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0.02 });
+    const headMesh = new THREE.InstancedMesh(headGeo, headMat, count);
+
+    // 3. Hair Cap for distinct spectator silhouettes
+    const hairGeo = new THREE.SphereGeometry(0.122, 7, 5, 0, Math.PI * 2, 0, Math.PI * 0.58);
+    const hairMat = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0.02 });
+    const hairMesh = new THREE.InstancedMesh(hairGeo, hairMat, count);
+
+    // 4. Articulated Left & Right Arms (pivot at shoulder so they raise in cheering waves!)
+    const armGeo = new THREE.BoxGeometry(0.082, 0.38, 0.082);
+    armGeo.translate(0, -0.16, 0);
+    const armMat = new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0.02 });
+    const armLMesh = new THREE.InstancedMesh(armGeo, armMat, count);
+    const armRMesh = new THREE.InstancedMesh(armGeo, armMat, count);
+
+    this.crowdBaseData = [];
+    for (let i = 0; i < count; i++) {
+      const s = specs[i];
+      torsoMesh.setColorAt(i, s.shirtColor);
+      headMesh.setColorAt(i, s.skinColor);
+      hairMesh.setColorAt(i, s.hairColor);
+      // Lower arms blend shirt sleeve + skin tone naturally
+      const armCol = s.shirtColor.clone().lerp(s.skinColor, 0.45);
+      armLMesh.setColorAt(i, armCol);
+      armRMesh.setColorAt(i, armCol);
+      this.crowdBaseData.push({
+        x: s.x,
+        y: s.y,
+        z: s.z,
+        ry: s.ry,
+        phase: s.phase,
+        heightScale: s.heightScale,
+        standing: s.standing,
+      });
+    }
+
+    [torsoMesh, headMesh, hairMesh, armLMesh, armRMesh].forEach((m) => {
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      this.group.add(m);
+    });
+
+    this.crowdTorso = torsoMesh;
+    this.crowdHead = headMesh;
+    this.crowdHair = hairMesh;
+    this.crowdArmL = armLMesh;
+    this.crowdArmR = armRMesh;
+
+    // 5. Camera-Flash Cards sparkling randomly in the dark stadium tiers
+    const flashCount = quality === 'low' ? 18 : 52;
+    const flashGeo = new THREE.PlaneGeometry(0.28, 0.28);
+    const flashMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const flashMesh = new THREE.InstancedMesh(flashGeo, flashMat, flashCount);
+    this.flashPositions = [];
+    for (let i = 0; i < flashCount; i++) {
+      const pick = specs[Math.floor(nextRand() * specs.length)];
+      this.flashPositions.push({
+        x: pick.x * 0.98,
+        y: pick.y + 1.05,
+        z: pick.z * 0.98,
+        phase: nextRand() * 100,
+        speed: 1.8 + nextRand() * 3.4,
+      });
+    }
+    this.crowdFlashes = flashMesh;
+    this.group.add(flashMesh);
+
+    // Populate initial spectator matrices cleanly before first frame
+    this.updateHumanoidCrowd(0);
+
+    // Hand-held Fan Crowd Signs (subtly dimmed to match stadium lighting)
     const signTexts = ['IRON CROWN!', 'GRAND CROWN', 'IRON PULSE', 'THIS IS AWESOME', '1-2-3!', 'FIGHT FOREVER'];
     signTexts.forEach((txt, i) => {
       const sc = document.createElement('canvas');
       sc.width = 256;
       sc.height = 128;
       const sctx = sc.getContext('2d')!;
-      sctx.fillStyle = i % 2 === 0 ? '#facc15' : '#ffffff';
+      sctx.fillStyle = i % 2 === 0 ? '#ca8a04' : '#cbd5e1';
       sctx.fillRect(0, 0, 256, 128);
-      sctx.strokeStyle = '#111827';
+      sctx.strokeStyle = '#0f172a';
       sctx.lineWidth = 10;
       sctx.strokeRect(5, 5, 246, 118);
-      sctx.fillStyle = '#0f172a';
+      sctx.fillStyle = '#090d16';
       sctx.font = '900 28px sans-serif';
       sctx.textAlign = 'center';
       sctx.fillText(txt, 128, 76);
       const tex = new THREE.CanvasTexture(sc);
       tex.colorSpace = THREE.SRGBColorSpace;
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.58), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.05, 0.52),
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, side: THREE.DoubleSide })
+      );
       const side = i % 3;
-      if (side === 0) { sign.position.set(-10.5, 2.35, -4 + i * 1.8); sign.rotation.y = Math.PI / 2; }
-      else if (side === 1) { sign.position.set(10.5, 2.35, -4 + i * 1.6); sign.rotation.y = -Math.PI / 2; }
-      else { sign.position.set(-5 + i * 2.1, 2.45, 10.5); sign.rotation.y = Math.PI; }
+      if (side === 0) { sign.position.set(-10.4, 2.25, -4 + i * 1.8); sign.rotation.y = Math.PI / 2; }
+      else if (side === 1) { sign.position.set(10.4, 2.25, -4 + i * 1.6); sign.rotation.y = -Math.PI / 2; }
+      else { sign.position.set(-5 + i * 2.1, 2.35, 10.4); sign.rotation.y = Math.PI; }
       this.group.add(sign);
     });
+  }
+
+  private updateHumanoidCrowd(elapsed: number): void {
+    if (!this.crowdTorso || !this.crowdHead || !this.crowdHair || !this.crowdArmL || !this.crowdArmR) return;
+    const speed = 2.8 + this.crowdExcitement * 6.5;
+    const bounceAmp = 0.025 + this.crowdExcitement * 0.16;
+
+    for (let i = 0; i < this.crowdBaseData.length; i++) {
+      const b = this.crowdBaseData[i];
+      const hs = b.heightScale;
+      const seatOffset = b.standing ? 0.58 : 0.38;
+      // Traveling cheering wave across arena angle + individual excitement jump
+      const wave = Math.sin(elapsed * 2.4 + b.x * 0.25 + b.z * 0.25);
+      const excited = this.crowdExcitement > 0.55 || wave > 0.35;
+      const jump = excited ? Math.max(0, Math.sin(elapsed * speed + b.phase)) * bounceAmp : 0;
+      const baseY = b.y + seatOffset * hs + jump;
+      const cosR = Math.cos(b.ry);
+      const sinR = Math.sin(b.ry);
+
+      // Torso
+      this.crowdDummy.position.set(b.x, baseY, b.z);
+      this.crowdDummy.rotation.set(0, b.ry, Math.sin(elapsed * 2.0 + b.phase) * 0.03);
+      this.crowdDummy.scale.set(hs, hs, hs);
+      this.crowdDummy.updateMatrix();
+      this.crowdTorso.setMatrixAt(i, this.crowdDummy.matrix);
+
+      // Head + Neck
+      const headY = baseY + 0.40 * hs;
+      this.crowdDummy.position.set(b.x, headY, b.z);
+      this.crowdDummy.rotation.set(0, b.ry + Math.sin(elapsed * 1.4 + b.phase) * 0.12, 0);
+      this.crowdDummy.scale.set(hs, hs, hs);
+      this.crowdDummy.updateMatrix();
+      this.crowdHead.setMatrixAt(i, this.crowdDummy.matrix);
+
+      // Hair Cap
+      this.crowdDummy.position.set(b.x, headY + 0.015 * hs, b.z);
+      this.crowdDummy.updateMatrix();
+      this.crowdHair.setMatrixAt(i, this.crowdDummy.matrix);
+
+      // Raising Cheering Arms (left & right shoulders in spectator local space)
+      const raise = excited
+        ? 2.25 + Math.sin(elapsed * (speed + 1.5) + b.phase) * 0.42
+        : 0.12 + Math.sin(elapsed * 1.6 + b.phase) * 0.06;
+      const shY = baseY + 0.22 * hs;
+      const shOff = 0.24 * hs;
+
+      // Left arm (+X local)
+      this.crowdDummy.position.set(b.x + cosR * shOff, shY, b.z - sinR * shOff);
+      this.crowdDummy.rotation.set(0, b.ry, raise);
+      this.crowdDummy.scale.set(hs, hs, hs);
+      this.crowdDummy.updateMatrix();
+      this.crowdArmL.setMatrixAt(i, this.crowdDummy.matrix);
+
+      // Right arm (-X local)
+      this.crowdDummy.position.set(b.x - cosR * shOff, shY, b.z + sinR * shOff);
+      this.crowdDummy.rotation.set(0, b.ry, -raise * 0.92);
+      this.crowdDummy.scale.set(hs, hs, hs);
+      this.crowdDummy.updateMatrix();
+      this.crowdArmR.setMatrixAt(i, this.crowdDummy.matrix);
+    }
+
+    this.crowdTorso.instanceMatrix.needsUpdate = true;
+    this.crowdHead.instanceMatrix.needsUpdate = true;
+    this.crowdHair.instanceMatrix.needsUpdate = true;
+    this.crowdArmL.instanceMatrix.needsUpdate = true;
+    this.crowdArmR.instanceMatrix.needsUpdate = true;
+
+    // Camera-flash sparkles across the stadium bowl
+    if (this.crowdFlashes) {
+      for (let i = 0; i < this.flashPositions.length; i++) {
+        const f = this.flashPositions[i];
+        const pulse = Math.sin(elapsed * f.speed + f.phase);
+        const on = pulse > (0.985 - this.crowdExcitement * 0.045);
+        const s = on ? 0.9 + (pulse - 0.94) * 14 : 0.0001;
+        this.crowdDummy.position.set(f.x, f.y, f.z);
+        this.crowdDummy.rotation.set(0, elapsed + f.phase, 0);
+        this.crowdDummy.scale.set(s, s, s);
+        this.crowdDummy.updateMatrix();
+        this.crowdFlashes.setMatrixAt(i, this.crowdDummy.matrix);
+      }
+      this.crowdFlashes.instanceMatrix.needsUpdate = true;
+    }
   }
 
   public syncWeapons(weapons: WeaponEntity[]): void {
@@ -835,20 +1093,7 @@ export class ArenaSystem {
       b.rotation.x = 0.25 + Math.cos(elapsed * 0.6 + i) * 0.15;
     }
 
-    if (this.crowdInstanced) {
-      const speed = 3.2 + this.crowdExcitement * 7.5;
-      const amp = 0.04 + this.crowdExcitement * 0.24;
-      for (let i = 0; i < this.crowdBaseMatrices.length; i++) {
-        const b = this.crowdBaseMatrices[i];
-        const jump = Math.max(0, Math.sin(elapsed * speed + b.phase)) * amp;
-        this.crowdDummy.position.set(b.x, b.y + jump, b.z);
-        this.crowdDummy.rotation.set(0, b.ry, Math.sin(elapsed * 2.5 + b.phase) * 0.05);
-        this.crowdDummy.scale.set(1, 0.92 + (i % 4) * 0.04, 1);
-        this.crowdDummy.updateMatrix();
-        this.crowdInstanced.setMatrixAt(i, this.crowdDummy.matrix);
-      }
-      this.crowdInstanced.instanceMatrix.needsUpdate = true;
-    }
+    this.updateHumanoidCrowd(elapsed);
 
     if (this.ropeFlex > 0.01) {
       this.ropeFlex = Math.max(0, this.ropeFlex - dt * 2.4);
@@ -969,7 +1214,14 @@ export class ArenaSystem {
     this.cageGroup = null;
     this.suspendedBeltGroup = null;
     this.announceTableGroup = null;
-    this.crowdInstanced = null;
+    this.crowdTorso = null;
+    this.crowdHead = null;
+    this.crowdHair = null;
+    this.crowdArmL = null;
+    this.crowdArmR = null;
+    this.crowdFlashes = null;
+    this.crowdBaseData = [];
+    this.flashPositions = [];
     this.particles = [];
   }
 }

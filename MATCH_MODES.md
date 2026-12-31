@@ -1,39 +1,50 @@
-# MATCH MODES & ARENAS — IRON CROWN: WRESTLING REVOLUTION v1.1.0
+# MATCH MODES — IRON CROWN: WRESTLING REVOLUTION (v2.0.0)
+### CREATED BY SARDAR MOBEEN • MOBEEN DIGITAL SOLUTIONS
 
-Every listed match type is **fully playable** with dedicated victory rules, arena setup, and referee enforcement.
+All **22 match types** listed in the 4-Step Match Selection Wizard are genuinely implemented and playable with enforced rules, winning conditions, and venue configurations. No unimplemented match modes are shown.
 
-## Standard Matches (8 Playable)
-1. **One-on-One (1v1)** — Classic singles bout with pinfall, submission, DQ, and 10-count ring-out.
-2. **Two-on-Two Tag Team (2v2)** — Legal/corner partner rules, hot tags, AI/player pin breakups, and double-team finishers.
-3. **Mixed Tag Team (2v2)** — Male & female superstar teams with synchronized entrances and tag rules.
-4. **Triple Threat (3-Way)** — No DQ, no count-out; first fall or submission wins.
-5. **Fatal Four-Way (4-Way)** — Four-way chaos; first fall wins.
-6. **Five-Person Match (5-Way)** — Five superstars fighting simultaneously in the ring.
-7. **Six-Person Tag Team (3v3)** — Full 3v3 team match with 6-fighter HUD, corner partner rotation, hot tags, and pin saves (playable offline vs AI and in 6-player LAN rooms).
-8. **Handicap Match (1v2)** — Outnumbered superstar vs two opponents.
+---
 
-## Special Matches (13 Playable)
-9. **Royal Rumble** — Over-the-top-rope elimination with timed incoming reserve entrants.
-10. **Battle Royal** — All superstars start in the ring; last athlete standing wins.
-11. **Steel Cage Match** — Enclosed metallic cage walls; win via pinfall, submission, or cage climb escape.
-12. **Iron Hell Cell** — Roofed steel cell surrounding the entire ring and ringside weapons; No DQ.
-13. **Ladder Match** — Climbable ladders placed in-ring/ringside to grab the suspended Iron Crown Championship belt.
-14. **Tables Match** — Put your opponent through a standing wooden table to win.
-15. **No Disqualification (Hardcore)** — All 5 weapons legal (Chairs, Tables, Ladders, Kendo Sticks, Sledgehammers).
-16. **Falls Count Anywhere** — Pinfalls and submissions count both inside the ring and on the ringside floor.
-17. **Submission Match** — Victory by submission tap-out only.
-18. **Iron Man Match** — Timed match tracking total falls scored across both teams.
-19. **Last Man Standing** — Knock opponent down for a referee 10-count; No DQ.
-20. **Elimination Match** — Multi-superstar elimination where pinned/submitted fighters are eliminated until one remains.
-21. **Championship Match** — Official title bout with physical 3D belt presentation, championship reign updates, and post-match **Iron Case Briefcase Cash-In** eligibility.
+## Step 1 Wizard Categories (5 Organized Groups)
 
-## 7 Playable Arena Venues
-| Arena ID | Venue Name | Style | Capacity | Highlights |
-| :--- | :--- | :--- | :--- | :--- |
-| `iron_pulse_weekly` | **Iron Pulse Weekly Arena** | Flagship Weekly TV | 18,500 | Red/Blue LED stage pillars, broadcast ramp, commentator desk, stage cheerleaders |
-| `grand_crown_stadium` | **Grand Crown Stadium** | Annual Mega-Stadium | 75,000 | Giant truss canopy towers, searchlight sweeps, stadium fireworks, mega crowd, cheerleaders |
-| `iron_crown_grand` | **Iron Crown Grand Arena** | Championship PPV | 28,000 | Gold & crimson championship stage, pyro fountains, cheerleaders |
-| `womens_gala_arena` | **Women's Revolution Gala** | Women's Division Gala | 22,000 | Royal purple & gold stage lighting, Titantron, cheerleaders |
-| `underground_pit` | **Underground Hardcore Arena** | Hardcore Pit | 6,500 | Gritty high-contrast lighting, orange/black ropes, extra weapons |
-| `steel_cage_arena` | **Iron Steel Cage Arena** | Steel Cage | 24,000 | Full chain-link steel cage enclosure with climbable walls |
-| `iron_hell_cell_arena` | **Iron Hell Cell Arena** | Enclosed Cell | 32,000 | Massive roofed dark steel cell enclosing ring & ringside |
+### 1. STANDARD (8 Modes)
+| # | Match Type | ID | Participants | Key Rules & Win Condition |
+|---|---|---|---|---|
+| 1 | **One-on-One** | `one_on_one` | 2 (1v1) | Pinfall or Submission, DQ & 10-count ring-out active |
+| 2 | **Two-on-Two Tag Team** | `tag_team_2v2` | 4 (2v2) | Legal partner rules, corner hot tags (`Q`), AI pin breakups, double-team finishers |
+| 3 | **Mixed Tag Team** | `mixed_tag` | 4 (2v2) | Male + Female per team, synchronized tag rules |
+| 4 | **Triple Threat** | `triple_threat` | 3 (FFA) | No DQ, no count-out, first pinfall or submission wins |
+| 5 | **Fatal Four-Way** | `fatal_four_way` | 4 (FFA) | Four-way no-DQ free-for-all, first fall wins |
+| 6 | **Five-Person Match** | `five_person` | 5 (FFA) | Five-star chaos, first pinfall or submission wins |
+| 7 | **Six-Person Tag (3v3)** | `six_person` | 6 (3v3) | Full 3v3 team match with 6-fighter HUD & hot tags |
+| 8 | **Handicap Match (1v2)** | `handicap` | 3 (1v2) | One superstar vs two-opponent tag team |
+
+### 2. WEAPONS (3 Modes — Includes New TLC in v2.0.0)
+| # | Match Type | ID | Participants | Key Rules & Win Condition |
+|---|---|---|---|---|
+| 9 | **Ladder Match** | `ladder` | 2–4 (FFA) | No DQ; position/climb steel ladder beneath suspended championship belt & complete grab meter |
+| 10 | **Tables Match** | `tables` | 2 (1v1) | No pinfalls/submissions; drive opponent through a wooden table to shatter it and win |
+| 11 | **Tables, Ladders & Chairs (TLC)** *(New v2.0.0)* | `tlc` | 2–4 (FFA) | All tables, ladders & steel chairs legal; No DQ; climb ladder to retrieve suspended Iron Crown championship |
+
+### 3. HARDCORE (3 Modes)
+| # | Match Type | ID | Participants | Key Rules & Win Condition |
+|---|---|---|---|---|
+| 12 | **No Disqualification** | `no_dq` | 2 (1v1) | All 5 weapons legal (Chair, Table, Ladder, Kendo Stick, Sledgehammer), pinfall/submission in ring |
+| 13 | **Falls Count Anywhere** | `falls_count_anywhere` | 2 (1v1) | No DQ, no count-out; pinfalls and submissions count at ringside, ramp, and announce table |
+| 14 | **Last Man Standing** | `last_man_standing` | 2 (1v1) | No DQ; referee 10-count knockout meter whenever opponent is downed |
+
+### 4. CAGE & ENCLOSURE (2 Modes)
+| # | Match Type | ID | Participants | Key Rules & Win Condition |
+|---|---|---|---|---|
+| 15 | **Steel Cage Match** | `steel_cage` | 2 (1v1) | Enclosed steel cage with wall slams; win by Pinfall, Submission, or Cage Climb Escape |
+| 16 | **Iron Hell Cell** | `iron_hell_cell` | 2 (1v1) | Massive dark enclosed cell surrounding ringside + weapons; win by Pinfall or Submission inside the Cell |
+
+### 5. SPECIAL & TITLE (6 Modes)
+| # | Match Type | ID | Participants | Key Rules & Win Condition |
+|---|---|---|---|---|
+| 17 | **Royal Rumble** | `royal_rumble` | 6 staggered entrants | Timed entrant waves; over-the-top-rope eliminations until last star standing |
+| 18 | **Battle Royal** | `battle_royal` | 6 (FFA) | All stars start in ring simultaneously; over-the-top-rope eliminations |
+| 19 | **Submission Match** | `submission` | 2 (1v1) | Pinfalls disabled; win strictly via submission tap-out mini-game |
+| 20 | **Iron Man Match** | `iron_man` | 2 (1v1) | Timed countdown scoreboard; most pinfall/submission falls when clock hits `00:00` wins |
+| 21 | **Elimination Match** | `elimination` | 4 (FFA) | Pinned or submitted competitors are eliminated one-by-one until sole survivor remains |
+| 22 | **Championship Match** | `championship` | 2 (1v1) | Official title defense with physical 3D entrance belt, reign update, and post-match **Iron Case Cash-In** trigger |

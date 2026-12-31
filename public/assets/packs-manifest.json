@@ -1,7 +1,7 @@
 {
   "game": "IRON CROWN: WRESTLING REVOLUTION",
   "version": "1.1.0",
-  "totalOptionalBytes": 140991787,
+  "totalOptionalBytes": 141524928,
   "honestyNotice": "Exact measured sizes of genuine project assets only. Zero padding or dummy files.",
   "packs": [
     {
@@ -42,8 +42,8 @@
       "description": "Complete entrance music, arena crowd chants, and labeled synthesized announcer/commentary pack.",
       "version": "1.1.0",
       "fileCount": 50,
-      "totalBytes": 5763317,
-      "sha256": "193aed8eec6b2b365c9c5a534d8fd6ef2f45423a9371a72f1891bbcb6e766cc4",
+      "totalBytes": 6296458,
+      "sha256": "bffc0f3e268d27883a3aca25c528a63e4ee9ef8c7942cddffbcd5e57a34310e7",
       "sampleFiles": [
         "announcer_champion.mp3",
         "announcer_intro.mp3",

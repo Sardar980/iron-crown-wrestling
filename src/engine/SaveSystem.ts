@@ -2,7 +2,7 @@ import { INITIAL_TITLES } from '../data/matchTypes';
 import rosterData from '../data/rosterData.json';
 import type { GameSettings, GraphicsQuality, PlayerProfileData, WrestlerProfile } from '../types/game';
 
-const STORAGE_SETTINGS = 'icwr_settings_v11';
+const STORAGE_SETTINGS = 'icwr_settings_v20';
 const STORAGE_PROFILE = 'icwr_profile_autosave_v11';
 const STORAGE_SLOT_PREFIX = 'icwr_save_slot_';
 
@@ -38,29 +38,32 @@ export function createDefaultSettings(): GameSettings {
     cheerleadersEnabled: hw.cheerleaders,
     slowMoReplayEnabled: true,
     audio: {
-      music: 0.72,
-      crowd: 0.68,
-      commentary: 0.85,
-      announcer: 0.90,
-      sfx: 0.92,
-      menu: 0.75,
-      announcerVoice: 'female_synth',
+      entranceMusic: 0.80,
+      music: 0.62,
+      crowd: 0.74,
+      commentary: 0.75,
+      announcer: 0.85,
+      sfx: 0.94,
+      menu: 0.68,
+      announcerVoice: 'stinger_only',
     },
     controls: {
       joystickSensitivity: 1.0,
       hapticsEnabled: true,
       autoLandscape: true,
       showControlHints: true,
+      showTouchControlsOnDesktop: false,
+      // Strictly tucked into outer bottom-right corner — keeps ring center 100% clear!
       buttonLayout: {
-        strike: { id: 'strike', xPct: 84, yPct: 72, scale: 1.0 },
-        heavy: { id: 'heavy', xPct: 92, yPct: 60, scale: 1.0 },
-        grapple: { id: 'grapple', xPct: 76, yPct: 60, scale: 1.0 },
-        reverse: { id: 'reverse', xPct: 84, yPct: 48, scale: 1.0 },
-        finisher: { id: 'finisher', xPct: 72, yPct: 78, scale: 1.05 },
-        pin: { id: 'pin', xPct: 92, yPct: 78, scale: 1.0 },
-        action: { id: 'action', xPct: 65, yPct: 64, scale: 0.95 },
-        taunt: { id: 'taunt', xPct: 93, yPct: 42, scale: 0.88 },
-        switch: { id: 'switch', xPct: 73, yPct: 44, scale: 0.88 },
+        strike: { id: 'strike', xPct: 88, yPct: 86, scale: 0.94 },
+        heavy: { id: 'heavy', xPct: 95, yPct: 76, scale: 0.90 },
+        grapple: { id: 'grapple', xPct: 82, yPct: 76, scale: 0.90 },
+        reverse: { id: 'reverse', xPct: 88, yPct: 66, scale: 0.88 },
+        finisher: { id: 'finisher', xPct: 76, yPct: 88, scale: 0.92 },
+        pin: { id: 'pin', xPct: 95, yPct: 89, scale: 0.86 },
+        action: { id: 'action', xPct: 76, yPct: 75, scale: 0.82 },
+        taunt: { id: 'taunt', xPct: 95, yPct: 63, scale: 0.78 },
+        switch: { id: 'switch', xPct: 82, yPct: 63, scale: 0.78 },
       },
     },
   };

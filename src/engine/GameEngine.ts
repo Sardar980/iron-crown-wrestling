@@ -102,7 +102,7 @@ export class GameEngine {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.04;
     this.applyGraphicsQuality(this.settings.graphics);
 
     // Android WebView WebGL Context Lost / Restored Hardening
@@ -118,8 +118,8 @@ export class GameEngine {
     });
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x06080f);
-    this.scene.fog = new THREE.FogExp2(0x06080f, 0.011);
+    this.scene.background = new THREE.Color(0x03050a);
+    this.scene.fog = new THREE.FogExp2(0x04060d, 0.0185);
     this.scene.add(this.arena.group);
 
     this.camera = new THREE.PerspectiveCamera(48, window.innerWidth / Math.max(1, window.innerHeight), 0.15, 160);
@@ -224,7 +224,7 @@ export class GameEngine {
     char.root.rotation.set(0, 0.14, 0);
     this.scene.add(char.root);
     this.activeCharacters.push(char);
-    this.anim.applyPose(char, 'idle', 0.4, 0, 1.0, profile.gender === 'female');
+    this.anim.applyPose(char, 'menu_idle', 0.4, 0, 1.0, profile.gender === 'female');
     this.chars.setExpression(char, profile.alignment === 'heel' ? 'roar_angry' : 'victory_smile', 0.55);
 
     this.camera.position.set(0, 1.18, 2.55);
@@ -500,12 +500,12 @@ export class GameEngine {
       this.anim.applyPose(ch.inst, 'cheerleader_routine', this.elapsed, 0, 0.22, ch.isFemale);
       this.chars.setExpression(ch.inst, 'victory_smile', 0.6);
     }
-    if (this.officials.announcer) this.anim.applyPose(this.officials.announcer, 'idle', this.elapsed, 0, 0.14, true);
-    if (this.officials.manager) this.anim.applyPose(this.officials.manager, 'idle', this.elapsed + 1.1, 0, 0.14, false);
-    if (this.officials.security) this.anim.applyPose(this.officials.security, 'idle', this.elapsed + 2.2, 0, 0.14, false);
+    if (this.officials.announcer) this.anim.applyPose(this.officials.announcer, 'menu_idle', this.elapsed, 0, 0.14, true);
+    if (this.officials.manager) this.anim.applyPose(this.officials.manager, 'menu_idle', this.elapsed + 1.1, 0, 0.14, false);
+    if (this.officials.security) this.anim.applyPose(this.officials.security, 'menu_idle', this.elapsed + 2.2, 0, 0.14, false);
 
     if (this.mode === 'menu' && this.showcaseChar) {
-      this.anim.applyPose(this.showcaseChar, 'idle', this.elapsed, 0, 0.18, this.showcaseProfile?.gender === 'female');
+      this.anim.applyPose(this.showcaseChar, 'menu_idle', this.elapsed, 0, 0.18, this.showcaseProfile?.gender === 'female');
       const blink = Math.sin(this.elapsed * 0.9) > 0.96 ? 1 : 0;
       this.chars.setExpression(this.showcaseChar, 'neutral', 0, blink);
 
@@ -518,6 +518,11 @@ export class GameEngine {
         this.camera.lookAt(0, RING_DECK_Y + 1.18, 0.35);
       }
     } else if (this.mode === 'entrance') {
+      if (this.officials.referee) {
+        this.officials.referee.root.position.set(-2.2, RING_DECK_Y, 1.9);
+        this.officials.referee.root.rotation.y = Math.PI;
+        this.anim.applyPose(this.officials.referee, 'menu_idle', this.elapsed, 0, 0.25, false);
+      }
       this.entrances.update(dt, this.elapsed, this.camera, this.arena, this.audio, this.anim, this.chars);
     } else if (this.mode === 'match') {
       const p1In = this.controls.samplePlayer1();
